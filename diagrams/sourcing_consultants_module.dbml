@@ -1,0 +1,61 @@
+// ============================================================================
+// Talentra Database - Sourcing and Consultant Requests Module ER Diagram
+// Paste into https://dbdiagram.io for module-focused review.
+// ============================================================================
+
+Project Talentra_Sourcing_Consultants {
+  database_type: 'PostgreSQL'
+}
+
+// External references
+Table job_requirement { id bigint [pk]; is_open_to_consultants boolean }
+Table job_shortlist { id bigint [pk] }
+Table app_user { id bigint [pk] }
+Table organisation { id bigint [pk] }
+Table candidate_profile { id bigint [pk] }
+Table lookup_contact_channel { id bigint [pk] }
+
+// Lookups
+Table lookup_sourcing_request_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_outreach_batch_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_outreach_recipient_status { id bigint [pk]; code varchar(40) [unique] }
+
+// Core & Audit
+Table sourcing_request {
+  id bigint [pk]
+  job_requirement_id bigint [ref: > job_requirement.id]
+  consultant_user_id bigint [ref: > app_user.id]
+  organisation_id bigint [ref: > organisation.id]
+  request_status_id bigint [ref: > lookup_sourcing_request_status.id]
+}
+
+Table sourcing_request_decision_history {
+  id bigint [pk]
+  sourcing_request_id bigint [ref: > sourcing_request.id]
+  from_status_id bigint [ref: > lookup_sourcing_request_status.id]
+  to_status_id bigint [ref: > lookup_sourcing_request_status.id]
+  decided_by_user_id bigint [ref: > app_user.id]
+}
+
+Table outreach_batch {
+  id bigint [pk]
+  organisation_id bigint [ref: > organisation.id]
+  job_requirement_id bigint [ref: > job_requirement.id]
+  contact_channel_id bigint [ref: > lookup_contact_channel.id]
+  batch_status_id bigint [ref: > lookup_outreach_batch_status.id]
+}
+
+Table outreach_recipient {
+  id bigint [pk]
+  outreach_batch_id bigint [ref: > outreach_batch.id]
+  candidate_profile_id bigint [ref: > candidate_profile.id]
+  recipient_status_id bigint [ref: > lookup_outreach_recipient_status.id]
+}
+
+Table sourcing_shortlist_entry {
+  id bigint [pk]
+  sourcing_request_id bigint [ref: > sourcing_request.id]
+  job_shortlist_id bigint [ref: > job_shortlist.id]
+  candidate_profile_id bigint [ref: > candidate_profile.id]
+  submitted_by_user_id bigint [ref: > app_user.id]
+}

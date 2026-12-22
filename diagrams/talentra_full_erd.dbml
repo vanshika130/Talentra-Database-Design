@@ -1,0 +1,2298 @@
+// ============================================================================
+// Talentra Database - FULL UNIFIED ER DIAGRAM (DBML)
+// Covers ALL 43 logical tables & ALL FK connections across:
+//   1. Cross-Module Anchors (Phase 2 stubs: app_user, organisation)
+//   2. Master Data Module (Common Module: geography, taxonomies, lookups, i18n)
+//   3. Profile Module (Common Module: core, assets, scoring, history, partitions)
+//
+// Paste this entire file into https://dbdiagram.io to visualize everything in one diagram.
+// ============================================================================
+
+Project Talentra_Enterprise_DB {
+  database_type: 'PostgreSQL'
+  Note: '''
+    Talentra Job Search & Demand Management Platform (PostgreSQL 16)
+    Modules included: Master Data (complete) + Profile (complete) + Phase 2 anchors.
+    Total: 43 logical base tables (including 2 monthly RANGE-partitioned tables) + 1 view.
+  '''
+}
+
+// ============================================================================
+// 1. CROSS-MODULE ANCHOR STUBS (Phase 2)
+// ============================================================================
+Table app_user [headercolor: #4A5568] {
+  id bigint [pk, increment]
+  external_ref varchar(64)
+  account_email varchar(254) [unique, not null]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  created_by bigint
+  updated_at timestamptz [not null]
+  updated_by bigint
+  deleted_at timestamptz
+  Note: 'Phase 2 anchor stub (owned by Administration module)'
+}
+
+Table organisation [headercolor: #4A5568] {
+  id bigint [pk, increment]
+  legal_name varchar(200) [not null]
+  display_name varchar(150) [not null]
+  is_verified boolean [not null, default: false]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+  deleted_at timestamptz
+  Note: 'Phase 2 anchor stub (owned by Organisation module)'
+}
+
+// ============================================================================
+// 2. MASTER DATA MODULE (Common - Phase 1)
+// ============================================================================
+Table language [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  code varchar(10) [unique, not null]
+  native_name varchar(100) [not null]
+  is_ui_supported boolean [not null, default: false]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+}
+
+Table ui_label [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  label_key varchar(150) [unique, not null]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+}
+
+Table ui_translation [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  ui_label_id bigint [not null, ref: > ui_label.id]
+  language_id bigint [not null, ref: > language.id]
+  translated_text varchar(500) [not null]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+  indexes {
+    (ui_label_id, language_id) [unique]
+  }
+}
+
+Table country [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  iso_alpha2 char(2) [unique, not null]
+  phone_dial_code varchar(8) [not null]
+  currency_code char(3) [not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+}
+
+Table state [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  country_id bigint [not null, ref: > country.id]
+  code varchar(20) [not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+  indexes {
+    (country_id, code) [unique]
+  }
+}
+
+Table city [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  state_id bigint [not null, ref: > state.id]
+  name_text varchar(120) [not null]
+  latitude numeric(9,6)
+  longitude numeric(9,6)
+  coord_source varchar(50)
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+}
+
+Table skill [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  code varchar(60) [unique, not null]
+  name_label_key varchar(150) [not null]
+  category_name varchar(80)
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+}
+
+Table qualification [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  code varchar(60) [unique, not null]
+  name_label_key varchar(150) [not null]
+  education_rank smallint [not null, default: 1]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+}
+
+Table industry [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  code varchar(60) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+}
+
+Table job_role [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  code varchar(60) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+}
+
+Table employment_type [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+}
+
+Table work_type [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+}
+
+Table lookup_gender [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_proficiency_level [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  rank_value smallint [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_notice_period [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  days_approx smallint
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_contact_channel [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_project_type [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_assessment_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_enrolment_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_shortlist_action [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_activity_event_type [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(50) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_referral_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+// ============================================================================
+// 3. PROFILE MODULE (Common - Phase 1)
+// ============================================================================
+Table candidate_profile [headercolor: #805AD5] {
+  id bigint [pk, increment]
+  app_user_id bigint [unique, not null, ref: - app_user.id]
+  public_slug varchar(80) [unique, not null]
+  first_name varchar(150) [not null]
+  last_name varchar(150)
+  headline varchar(240)
+  summary_text text
+  content_language_id bigint [ref: > language.id]
+  date_of_birth date
+  gender_id bigint [ref: > lookup_gender.id]
+  primary_city_id bigint [ref: > city.id]
+  total_experience_months smallint [not null, default: 0]
+  notice_period_id bigint [ref: > lookup_notice_period.id]
+  current_annual_salary numeric(14,2)
+  current_currency_code char(3)
+  expected_min_salary numeric(14,2)
+  expected_max_salary numeric(14,2)
+  expected_currency_code char(3)
+  is_open_to_work boolean [not null, default: true]
+  is_discoverable boolean [not null, default: true]
+  source_legacy_ref varchar(100) [unique]
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  deleted_at timestamptz
+  Note: 'Core aggregate root (soft-deleted via deleted_at)'
+}
+
+Table candidate_contact [headercolor: #805AD5] {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  contact_channel_id bigint [not null, ref: > lookup_contact_channel.id]
+  country_id bigint [ref: > country.id]
+  contact_value varchar(254) [not null]
+  is_primary boolean [not null, default: false]
+  is_verified boolean [not null, default: false]
+  verified_at timestamptz
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  deleted_at timestamptz
+  indexes {
+    (contact_channel_id, contact_value) [unique]
+  }
+}
+
+Table candidate_address [headercolor: #805AD5] {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  country_id bigint [not null, ref: > country.id]
+  state_id bigint [ref: > state.id]
+  city_id bigint [ref: > city.id]
+  address_line_1 varchar(200)
+  address_line_2 varchar(200)
+  postal_code varchar(20)
+  latitude numeric(9,6)
+  longitude numeric(9,6)
+  coord_source varchar(50)
+  is_current boolean [not null, default: true]
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  deleted_at timestamptz
+}
+
+Table candidate_education [headercolor: #805AD5] {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  qualification_id bigint [not null, ref: > qualification.id]
+  institution_name varchar(200) [not null]
+  field_of_study varchar(150)
+  start_date date
+  end_date date
+  is_ongoing boolean [not null, default: false]
+  grade_value numeric(6,2)
+  grade_scale varchar(20)
+  description_text varchar(1000)
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+  deleted_at timestamptz
+}
+
+Table candidate_work_experience [headercolor: #805AD5] {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  organisation_id bigint [ref: > organisation.id]
+  company_name_text varchar(200) [not null]
+  job_role_id bigint [ref: > job_role.id]
+  title_text varchar(150) [not null]
+  employment_type_id bigint [ref: > employment_type.id]
+  work_type_id bigint [ref: > work_type.id]
+  industry_id bigint [ref: > industry.id]
+  city_id bigint [ref: > city.id]
+  start_date date [not null]
+  end_date date
+  is_current boolean [not null, default: false]
+  description_text text
+  content_language_id bigint [ref: > language.id]
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  deleted_at timestamptz
+}
+
+Table candidate_skill [headercolor: #805AD5] {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  skill_id bigint [not null, ref: > skill.id]
+  proficiency_level_id bigint [not null, ref: > lookup_proficiency_level.id]
+  years_experience numeric(4,1)
+  last_used_year smallint
+  is_primary boolean [not null, default: false]
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  indexes {
+    (candidate_profile_id, skill_id) [unique]
+  }
+}
+
+Table candidate_language [headercolor: #805AD5] {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  language_id bigint [not null, ref: > language.id]
+  reading_proficiency_id bigint [ref: > lookup_proficiency_level.id]
+  writing_proficiency_id bigint [ref: > lookup_proficiency_level.id]
+  speaking_proficiency_id bigint [ref: > lookup_proficiency_level.id]
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  indexes {
+    (candidate_profile_id, language_id) [unique]
+  }
+}
+
+Table candidate_profile_completion [headercolor: #805AD5] {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [unique, not null, ref: - candidate_profile.id]
+  total_score_pct numeric(5,2) [not null, default: 0]
+  basic_info_pct numeric(5,2) [not null, default: 0]
+  education_pct numeric(5,2) [not null, default: 0]
+  experience_pct numeric(5,2) [not null, default: 0]
+  skills_pct numeric(5,2) [not null, default: 0]
+  resume_pct numeric(5,2) [not null, default: 0]
+  calculated_at timestamptz [not null]
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+}
+
+Table resume_template [headercolor: #B7791F] {
+  id bigint [pk, increment]
+  code varchar(60) [not null]
+  name_label_key varchar(150) [not null]
+  template_version int [not null, default: 1]
+  storage_uri varchar(500) [not null]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+  indexes {
+    (code, template_version) [unique]
+  }
+}
+
+Table candidate_resume_version [headercolor: #B7791F] {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  resume_template_id bigint [ref: > resume_template.id]
+  version_number int [not null]
+  title_text varchar(150) [not null]
+  storage_uri varchar(500) [not null]
+  mime_type varchar(100) [not null]
+  file_size_bytes bigint [not null]
+  sha256_checksum char(64) [not null]
+  content_language_id bigint [ref: > language.id]
+  parsed_resume_text text
+  is_primary boolean [not null, default: false]
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  deleted_at timestamptz
+  indexes {
+    (candidate_profile_id, version_number) [unique]
+  }
+}
+
+Table candidate_project [headercolor: #B7791F] {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  project_type_id bigint [not null, ref: > lookup_project_type.id]
+  title_text varchar(200) [not null]
+  role_name varchar(120) [not null]
+  start_date date
+  end_date date
+  outcome_summary varchar(1000)
+  project_url varchar(500)
+  content_language_id bigint [ref: > language.id]
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  deleted_at timestamptz
+}
+
+Table assessment [headercolor: #B7791F] {
+  id bigint [pk, increment]
+  code varchar(60) [unique, not null]
+  title_text varchar(200) [not null]
+  skill_id bigint [ref: > skill.id]
+  max_score numeric(6,2) [not null]
+  passing_score numeric(6,2) [not null]
+  duration_minutes smallint [not null]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+}
+
+Table candidate_assessment_attempt [headercolor: #B7791F] {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  assessment_id bigint [not null, ref: > assessment.id]
+  assessment_status_id bigint [not null, ref: > lookup_assessment_status.id]
+  started_at timestamptz [not null]
+  submitted_at timestamptz
+  raw_score numeric(6,2)
+  percentage_score numeric(5,2)
+  percentile_rank numeric(5,2)
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+}
+
+Table course [headercolor: #B7791F] {
+  id bigint [pk, increment]
+  code varchar(60) [unique, not null]
+  title_text varchar(200) [not null]
+  provider_name varchar(150) [not null]
+  skill_id bigint [ref: > skill.id]
+  duration_hours numeric(6,2)
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  created_by bigint [ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [ref: > app_user.id]
+}
+
+Table candidate_course_enrolment [headercolor: #B7791F] {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  course_id bigint [not null, ref: > course.id]
+  enrolment_status_id bigint [not null, ref: > lookup_enrolment_status.id]
+  enrolled_at timestamptz [not null]
+  completed_at timestamptz
+  progress_percentage numeric(5,2) [not null, default: 0]
+  certificate_ref varchar(150)
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  indexes {
+    (candidate_profile_id, course_id) [unique]
+  }
+}
+
+Table candidate_referral [headercolor: #B7791F] {
+  id bigint [pk, increment]
+  referrer_candidate_id bigint [not null, ref: > candidate_profile.id]
+  referred_email varchar(254) [not null]
+  referred_candidate_id bigint [ref: > candidate_profile.id]
+  referral_code varchar(40) [unique, not null]
+  referral_status_id bigint [not null, ref: > lookup_referral_status.id]
+  expires_at timestamptz [not null]
+  converted_at timestamptz
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+}
+
+// ============================================================================
+// 4. APPEND-ONLY HISTORY & PARTITIONED TABLES
+// ============================================================================
+Table candidate_shortlist_history [headercolor: #C53030] {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  actor_user_id bigint [not null, ref: > app_user.id]
+  organisation_id bigint [ref: > organisation.id]
+  shortlist_action_id bigint [not null, ref: > lookup_shortlist_action.id]
+  job_requirement_ref bigint
+  note_text varchar(500)
+  occurred_at timestamptz [not null]
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  Note: 'Append-only (UPDATE/DELETE blocked by trigger)'
+}
+
+Table candidate_profile_view_history [headercolor: #C53030] {
+  id bigint [pk, increment]
+  viewed_at timestamptz [pk, not null]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  viewer_user_id bigint [not null, ref: > app_user.id]
+  viewer_organisation_id bigint [ref: > organisation.id]
+  source_channel varchar(40)
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  Note: 'RANGE partitioned monthly by viewed_at (2026_11..2027_06 + DEFAULT). Append-only.'
+}
+
+Table candidate_activity_log [headercolor: #C53030] {
+  id bigint [pk, increment]
+  occurred_at timestamptz [pk, not null]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  activity_event_type_id bigint [not null, ref: > lookup_activity_event_type.id]
+  ip_address inet
+  device_ref varchar(120)
+  event_metadata jsonb
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  Note: 'RANGE partitioned monthly by occurred_at (2026_11..2027_06 + DEFAULT). Append-only.'
+}
+
+// ============================================================================
+// TABLE GROUPS (Color-coded visual grouping in dbdiagram.io)
+// ============================================================================
+TableGroup Cross_Module_Anchors {
+  app_user
+  organisation
+}
+
+TableGroup Master_Data_Core {
+  language
+  ui_label
+  ui_translation
+  country
+  state
+  city
+  skill
+  qualification
+  industry
+  job_role
+  employment_type
+  work_type
+}
+
+TableGroup Master_Data_Lookups {
+  lookup_gender
+  lookup_proficiency_level
+  lookup_notice_period
+  lookup_contact_channel
+  lookup_project_type
+  lookup_assessment_status
+  lookup_enrolment_status
+  lookup_shortlist_action
+  lookup_activity_event_type
+  lookup_referral_status
+}
+
+TableGroup Profile_Core {
+  candidate_profile
+  candidate_contact
+  candidate_address
+  candidate_education
+  candidate_work_experience
+  candidate_skill
+  candidate_language
+  candidate_profile_completion
+}
+
+TableGroup Profile_Assets_And_Growth {
+  resume_template
+  candidate_resume_version
+  candidate_project
+  assessment
+  candidate_assessment_attempt
+  course
+  candidate_course_enrolment
+  candidate_referral
+}
+
+TableGroup Profile_History_And_Partitions {
+  candidate_shortlist_history
+  candidate_profile_view_history
+  candidate_activity_log
+}
+
+// ============================================================================
+// 5. JOBS AND APPLICATIONS MODULE (Common - Phase 1)
+// ============================================================================
+Table lookup_job_category [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_job_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_publish_state [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_question_type [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_application_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  stage_order smallint [not null]
+  is_terminal boolean [not null, default: false]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_interview_mode [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_interview_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table lookup_offer_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  sort_order int [not null, default: 100]
+}
+
+Table job_requirement [headercolor: #2F855A] {
+  id bigint [pk, increment]
+  organisation_id bigint [not null, ref: > organisation.id]
+  posted_by_user_id bigint [not null, ref: > app_user.id]
+  job_code varchar(40) [not null]
+  title_text varchar(200) [not null]
+  description_text text [not null]
+  content_language_id bigint [ref: > language.id]
+  job_category_id bigint [not null, ref: > lookup_job_category.id]
+  job_role_id bigint [ref: > job_role.id]
+  employment_type_id bigint [not null, ref: > employment_type.id]
+  work_type_id bigint [not null, ref: > work_type.id]
+  industry_id bigint [ref: > industry.id]
+  city_id bigint [ref: > city.id]
+  job_status_id bigint [not null, ref: > lookup_job_status.id]
+  publish_state_id bigint [not null, ref: > lookup_publish_state.id]
+  total_positions int [not null, default: 1]
+  filled_positions int [not null, default: 0]
+  min_experience_months smallint
+  max_experience_months smallint
+  min_salary numeric(14,2)
+  max_salary numeric(14,2)
+  currency_code char(3)
+  is_open_to_consultants boolean [not null, default: false]
+  published_at timestamptz
+  application_deadline_at timestamptz
+  source_legacy_ref varchar(100) [unique]
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  deleted_at timestamptz
+  indexes {
+    (organisation_id, job_code) [unique]
+  }
+  Note: 'Core job requirement aggregate root (soft-deleted)'
+}
+
+Table job_requirement_skill [headercolor: #2F855A] {
+  id bigint [pk, increment]
+  job_requirement_id bigint [not null, ref: > job_requirement.id]
+  skill_id bigint [not null, ref: > skill.id]
+  min_proficiency_id bigint [ref: > lookup_proficiency_level.id]
+  min_years_experience numeric(4,1)
+  is_mandatory boolean [not null, default: true]
+  indexes {
+    (job_requirement_id, skill_id) [unique]
+  }
+}
+
+Table job_requirement_qualification [headercolor: #2F855A] {
+  id bigint [pk, increment]
+  job_requirement_id bigint [not null, ref: > job_requirement.id]
+  qualification_id bigint [not null, ref: > qualification.id]
+  is_mandatory boolean [not null, default: true]
+  indexes {
+    (job_requirement_id, qualification_id) [unique]
+  }
+}
+
+Table job_questionnaire [headercolor: #2F855A] {
+  id bigint [pk, increment]
+  job_requirement_id bigint [not null, ref: > job_requirement.id]
+  title_text varchar(150) [not null]
+  is_active boolean [not null, default: true]
+  deleted_at timestamptz
+}
+
+Table job_questionnaire_question [headercolor: #2F855A] {
+  id bigint [pk, increment]
+  job_questionnaire_id bigint [not null, ref: > job_questionnaire.id]
+  question_type_id bigint [not null, ref: > lookup_question_type.id]
+  prompt_text varchar(500) [not null]
+  options_json jsonb
+  is_required boolean [not null, default: true]
+  sort_order int [not null, default: 1]
+}
+
+Table job_application [headercolor: #2C5282] {
+  id bigint [pk, increment]
+  job_requirement_id bigint [not null, ref: > job_requirement.id]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  candidate_resume_version_id bigint [ref: > candidate_resume_version.id]
+  application_status_id bigint [not null, ref: > lookup_application_status.id]
+  source_channel varchar(40) [not null, default: 'direct']
+  cover_note varchar(2000)
+  applied_at timestamptz [not null]
+  last_status_changed_at timestamptz [not null]
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  deleted_at timestamptz
+  indexes {
+    (job_requirement_id, candidate_profile_id) [unique]
+  }
+  Note: 'Non-partitioned for strict unique(job, candidate). Transitions partitioned monthly.'
+}
+
+Table job_application_answer [headercolor: #2C5282] {
+  id bigint [pk, increment]
+  job_application_id bigint [not null, ref: > job_application.id]
+  job_questionnaire_question_id bigint [not null, ref: > job_questionnaire_question.id]
+  answer_text varchar(2000)
+  answer_json jsonb
+  indexes {
+    (job_application_id, job_questionnaire_question_id) [unique]
+  }
+}
+
+Table job_shortlist [headercolor: #2C5282] {
+  id bigint [pk, increment]
+  job_requirement_id bigint [not null, ref: > job_requirement.id]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  job_application_id bigint [ref: > job_application.id]
+  shortlisted_by_user_id bigint [not null, ref: > app_user.id]
+  organisation_id bigint [not null, ref: > organisation.id]
+  rank_score numeric(5,2)
+  note_text varchar(500)
+  is_active boolean [not null, default: true]
+  indexes {
+    (job_requirement_id, candidate_profile_id) [unique]
+  }
+}
+
+Table job_interview [headercolor: #2C5282] {
+  id bigint [pk, increment]
+  job_application_id bigint [not null, ref: > job_application.id]
+  round_number smallint [not null, default: 1]
+  interview_mode_id bigint [not null, ref: > lookup_interview_mode.id]
+  interview_status_id bigint [not null, ref: > lookup_interview_status.id]
+  interviewer_user_id bigint [ref: > app_user.id]
+  scheduled_start_at timestamptz [not null]
+  scheduled_end_at timestamptz [not null]
+  meeting_location_ref varchar(300)
+  feedback_score numeric(5,2)
+  feedback_summary varchar(2000)
+}
+
+Table job_offer [headercolor: #2C5282] {
+  id bigint [pk, increment]
+  job_application_id bigint [not null, ref: > job_application.id]
+  offer_status_id bigint [not null, ref: > lookup_offer_status.id]
+  offered_annual_salary numeric(14,2) [not null]
+  currency_code char(3) [not null]
+  proposed_start_date date [not null]
+  offered_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  responded_at timestamptz
+  offer_document_uri varchar(500)
+}
+
+Table job_join_record [headercolor: #2C5282] {
+  id bigint [pk, increment]
+  job_application_id bigint [unique, not null, ref: - job_application.id]
+  job_offer_id bigint [unique, not null, ref: - job_offer.id]
+  actual_join_date date [not null]
+  employer_employee_ref varchar(80)
+  confirmed_by_user_id bigint [not null, ref: > app_user.id]
+  confirmed_at timestamptz [not null]
+}
+
+Table job_rejection_record [headercolor: #2C5282] {
+  id bigint [pk, increment]
+  job_application_id bigint [unique, not null, ref: - job_application.id]
+  rejected_at_status_id bigint [not null, ref: > lookup_application_status.id]
+  reason_code varchar(60) [not null]
+  reason_notes varchar(1000)
+  rejected_by_user_id bigint [not null, ref: > app_user.id]
+  rejected_at timestamptz [not null]
+}
+
+Table candidate_saved_job [headercolor: #2C5282] {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  job_requirement_id bigint [not null, ref: > job_requirement.id]
+  indexes {
+    (candidate_profile_id, job_requirement_id) [unique]
+  }
+}
+
+Table application_status_history [headercolor: #C53030] {
+  id bigint [pk, increment]
+  changed_at timestamptz [pk, not null]
+  job_application_id bigint [not null, ref: > job_application.id]
+  from_status_id bigint [ref: > lookup_application_status.id]
+  to_status_id bigint [not null, ref: > lookup_application_status.id]
+  changed_by_user_id bigint [not null, ref: > app_user.id]
+  change_reason varchar(500)
+  Note: 'RANGE partitioned monthly by changed_at (2026_11..2027_06 + DEFAULT). Append-only.'
+}
+
+Table candidate_job_search_history [headercolor: #C53030] {
+  id bigint [pk, increment]
+  searched_at timestamptz [pk, not null]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  query_text varchar(300)
+  filter_payload jsonb
+  result_count int [not null, default: 0]
+  Note: 'RANGE partitioned monthly by searched_at (2026_11..2027_06 + DEFAULT). Append-only.'
+}
+
+TableGroup Jobs_Lookups {
+  lookup_job_category
+  lookup_job_status
+  lookup_publish_state
+  lookup_question_type
+  lookup_application_status
+  lookup_interview_mode
+  lookup_interview_status
+  lookup_offer_status
+}
+
+TableGroup Jobs_Requirements {
+  job_requirement
+  job_requirement_skill
+  job_requirement_qualification
+  job_questionnaire
+  job_questionnaire_question
+}
+
+TableGroup Applications_Pipeline {
+  job_application
+  job_application_answer
+  job_shortlist
+  job_interview
+  job_offer
+  job_join_record
+  job_rejection_record
+  candidate_saved_job
+}
+
+TableGroup Jobs_History_And_Partitions {
+  application_status_history
+  candidate_job_search_history
+}
+
+// ============================================================================
+// 6. ADMINISTRATION MODULE (Phase 2) & CROSS-MODULE LINKS
+// ============================================================================
+// Cross-module links attached in Administration integration pass:
+Ref: app_user.user_status_id > lookup_user_status.id
+Ref: app_user.primary_language_id > language.id
+Ref: app_user.created_by > app_user.id
+Ref: app_user.updated_by > app_user.id
+Ref: candidate_shortlist_history.job_requirement_ref > job_requirement.id
+
+Table lookup_user_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_credential_type [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_consent_type [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(50) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_identity_verification_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_block_target_type [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_audit_action [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(50) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_error_severity [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  severity_rank smallint [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table app_role [headercolor: #9B2C2C] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  description_text varchar(500)
+  is_system_role boolean [not null, default: true]
+  is_active boolean [not null, default: true]
+  Note: 'All 9 Docket actors seeded (super_admin..placement_officer)'
+}
+
+Table permission [headercolor: #9B2C2C] {
+  id bigint [pk, increment]
+  code varchar(80) [unique, not null]
+  module_code varchar(40) [not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table role_permission [headercolor: #9B2C2C] {
+  id bigint [pk, increment]
+  app_role_id bigint [not null, ref: > app_role.id]
+  permission_id bigint [not null, ref: > permission.id]
+  indexes {
+    (app_role_id, permission_id) [unique]
+  }
+}
+
+Table user_role [headercolor: #9B2C2C] {
+  id bigint [pk, increment]
+  app_user_id bigint [not null, ref: > app_user.id]
+  app_role_id bigint [not null, ref: > app_role.id]
+  assigned_at timestamptz [not null]
+  expires_at timestamptz
+  is_active boolean [not null, default: true]
+  indexes {
+    (app_user_id, app_role_id) [unique]
+  }
+}
+
+Table user_credential [headercolor: #9B2C2C] {
+  id bigint [pk, increment]
+  app_user_id bigint [not null, ref: > app_user.id]
+  credential_type_id bigint [not null, ref: > lookup_credential_type.id]
+  secret_hash varchar(512) [not null]
+  hash_algorithm varchar(40) [not null, default: 'argon2id']
+  mfa_enabled boolean [not null, default: false]
+  mfa_secret_ref varchar(255)
+  failed_attempt_count smallint [not null, default: 0]
+  locked_until_at timestamptz
+  indexes {
+    (app_user_id, credential_type_id) [unique]
+  }
+  Note: '[Sensitive] Hash only; never store plaintext passwords.'
+}
+
+Table user_identity_verification [headercolor: #9B2C2C] {
+  id bigint [pk, increment]
+  app_user_id bigint [not null, ref: > app_user.id]
+  verification_status_id bigint [not null, ref: > lookup_identity_verification_status.id]
+  provider_code varchar(60) [not null]
+  external_token_ref varchar(200) [not null]
+  idempotency_key varchar(100) [unique, not null]
+  verified_at timestamptz
+  expires_at timestamptz
+  Note: 'Section 6 boundary: outcome & token only; no raw national IDs.'
+}
+
+Table user_session [headercolor: #9B2C2C] {
+  id bigint [pk, increment]
+  app_user_id bigint [not null, ref: > app_user.id]
+  session_token_hash char(64) [unique, not null]
+  device_identifier varchar(150) [not null]
+  ip_address inet
+  started_at timestamptz [not null]
+  last_activity_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  ended_at timestamptz
+  revoked_by_user_id bigint [ref: > app_user.id]
+}
+
+Table user_consent_record [headercolor: #9B2C2C] {
+  id bigint [pk, increment]
+  app_user_id bigint [not null, ref: > app_user.id]
+  consent_type_id bigint [not null, ref: > lookup_consent_type.id]
+  policy_version varchar(30) [not null]
+  is_granted boolean [not null]
+  granted_at timestamptz [not null]
+  revoked_at timestamptz
+  source_ip inet
+}
+
+Table blocking_entry [headercolor: #9B2C2C] {
+  id bigint [pk, increment]
+  blocker_user_id bigint [not null, ref: > app_user.id]
+  blocker_candidate_id bigint [ref: > candidate_profile.id]
+  target_type_id bigint [not null, ref: > lookup_block_target_type.id]
+  blocked_user_id bigint [ref: > app_user.id]
+  blocked_organisation_id bigint [ref: > organisation.id]
+  blocked_candidate_id bigint [ref: > candidate_profile.id]
+  reason_text varchar(500)
+  is_active boolean [not null, default: true]
+  Note: 'Enforces Section 3 blocking rule across users, candidates, and orgs.'
+}
+
+Table audit_event_log [headercolor: #C53030] {
+  id bigint [pk, increment]
+  occurred_at timestamptz [pk, not null]
+  actor_user_id bigint [ref: > app_user.id]
+  audit_action_id bigint [not null, ref: > lookup_audit_action.id]
+  entity_name varchar(80) [not null]
+  entity_id bigint
+  module_code varchar(40) [not null]
+  old_values_json jsonb
+  new_values_json jsonb
+  ip_address inet
+  correlation_id varchar(80)
+  Note: 'RANGE partitioned monthly by occurred_at (2026_11..2027_06 + DEFAULT). Append-only.'
+}
+
+Table system_error_log [headercolor: #C53030] {
+  id bigint [pk, increment]
+  occurred_at timestamptz [pk, not null]
+  error_severity_id bigint [not null, ref: > lookup_error_severity.id]
+  module_code varchar(40) [not null]
+  error_code varchar(60) [not null]
+  error_message varchar(2000) [not null]
+  correlation_id varchar(80)
+  actor_user_id bigint [ref: > app_user.id]
+  Note: 'RANGE partitioned monthly by occurred_at (2026_11..2027_06 + DEFAULT). Append-only.'
+}
+
+TableGroup Administration_Lookups {
+  lookup_user_status
+  lookup_credential_type
+  lookup_consent_type
+  lookup_identity_verification_status
+  lookup_block_target_type
+  lookup_audit_action
+  lookup_error_severity
+}
+
+TableGroup Administration_RBAC_And_Security {
+  app_role
+  permission
+  role_permission
+  user_role
+  user_credential
+  user_identity_verification
+  user_session
+  user_consent_record
+  blocking_entry
+}
+
+TableGroup Administration_Audit_Partitions {
+  audit_event_log
+  system_error_log
+}
+
+// ============================================================================
+// 7. ORGANISATION AND ACCOUNT MODULE (Phase 2) & CROSS-MODULE LINKS
+// ============================================================================
+// Cross-module links attached to upgraded organisation anchor:
+Ref: organisation.account_id > account.id
+Ref: organisation.parent_organisation_id > organisation.id
+Ref: organisation.organisation_type_id > lookup_organisation_type.id
+Ref: organisation.industry_id > industry.id
+Ref: organisation.verification_status_id > lookup_org_verification_status.id
+Ref: organisation.content_language_id > language.id
+
+Table lookup_account_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_organisation_type [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_org_verification_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_tax_identifier_type [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_account_admin_role [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table account [headercolor: #285E61] {
+  id bigint [pk, increment]
+  account_code varchar(40) [unique, not null]
+  account_name varchar(200) [not null]
+  account_status_id bigint [not null, ref: > lookup_account_status.id]
+  primary_country_id bigint [ref: > country.id]
+  billing_email varchar(254) [not null]
+  external_account_ref varchar(100) [unique]
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  deleted_at timestamptz
+}
+
+Table account_administrator [headercolor: #285E61] {
+  id bigint [pk, increment]
+  account_id bigint [not null, ref: > account.id]
+  app_user_id bigint [not null, ref: > app_user.id]
+  account_admin_role_id bigint [not null, ref: > lookup_account_admin_role.id]
+  is_primary boolean [not null, default: false]
+  assigned_at timestamptz [not null]
+  revoked_at timestamptz
+  is_active boolean [not null, default: true]
+  indexes {
+    (account_id, app_user_id) [unique]
+  }
+}
+
+Table organisation_location [headercolor: #285E61] {
+  id bigint [pk, increment]
+  organisation_id bigint [not null, ref: > organisation.id]
+  location_label varchar(120) [not null]
+  country_id bigint [not null, ref: > country.id]
+  state_id bigint [ref: > state.id]
+  city_id bigint [ref: > city.id]
+  postal_code varchar(20)
+  latitude numeric(9,6)
+  longitude numeric(9,6)
+  is_headquarters boolean [not null, default: false]
+  deleted_at timestamptz
+}
+
+Table organisation_tax_identifier [headercolor: #285E61] {
+  id bigint [pk, increment]
+  organisation_id bigint [not null, ref: > organisation.id]
+  country_id bigint [not null, ref: > country.id]
+  tax_identifier_type_id bigint [not null, ref: > lookup_tax_identifier_type.id]
+  identifier_value varchar(80) [not null]
+  verification_status_id bigint [not null, ref: > lookup_org_verification_status.id]
+  external_lookup_ref varchar(150)
+  idempotency_key varchar(100) [unique]
+  verified_at timestamptz
+  expires_at timestamptz
+  indexes {
+    (country_id, tax_identifier_type_id, identifier_value) [unique]
+  }
+  Note: '[Sensitive] Section 6 boundary: tax & company registration verification.'
+}
+
+Table organisation_recruiter_mapping [headercolor: #285E61] {
+  id bigint [pk, increment]
+  organisation_id bigint [not null, ref: > organisation.id]
+  recruiter_user_id bigint [not null, ref: > app_user.id]
+  assigned_by_user_id bigint [not null, ref: > app_user.id]
+  effective_from timestamptz [not null]
+  effective_to timestamptz
+  is_active boolean [not null, default: true]
+  Note: 'Effective-dated recruiter mapping enforcing Section 3 company-scoped job access.'
+}
+
+Table organisation_verification_event [headercolor: #C53030] {
+  id bigint [pk, increment]
+  organisation_id bigint [not null, ref: > organisation.id]
+  verification_status_id bigint [not null, ref: > lookup_org_verification_status.id]
+  provider_code varchar(60) [not null]
+  external_ref varchar(150)
+  response_summary varchar(500)
+  occurred_at timestamptz [not null]
+  Note: 'Append-only (UPDATE/DELETE blocked by trigger).'
+}
+
+TableGroup Organisation_Lookups {
+  lookup_account_status
+  lookup_organisation_type
+  lookup_org_verification_status
+  lookup_tax_identifier_type
+  lookup_account_admin_role
+}
+
+TableGroup Organisation_And_Account {
+  account
+  account_administrator
+  organisation_location
+  organisation_tax_identifier
+  organisation_recruiter_mapping
+  organisation_verification_event
+}
+
+// ============================================================================
+// 8. GIG MARKETPLACE MODULE (Separate Subsystem - Phase 2/3)
+// ============================================================================
+Table lookup_gig_pricing_type [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_gig_request_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_gig_application_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_gig_fulfilment_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_gig_list_type [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_availability_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table gig_worker_profile [headercolor: #DD6B20] {
+  id bigint [pk, increment]
+  app_user_id bigint [unique, not null, ref: - app_user.id]
+  candidate_profile_id bigint [ref: > candidate_profile.id]
+  display_name varchar(150) [not null]
+  headline varchar(240)
+  content_language_id bigint [ref: > language.id]
+  primary_city_id bigint [ref: > city.id]
+  default_pricing_type_id bigint [ref: > lookup_gig_pricing_type.id]
+  default_charge_rate numeric(14,2)
+  currency_code char(3)
+  is_available boolean [not null, default: true]
+  is_verified boolean [not null, default: false]
+  deleted_at timestamptz
+  Note: 'Separate profile per Section 2 gig business rules.'
+}
+
+Table gig_worker_service [headercolor: #DD6B20] {
+  id bigint [pk, increment]
+  gig_worker_profile_id bigint [not null, ref: > gig_worker_profile.id]
+  service_title varchar(150) [not null]
+  pricing_type_id bigint [not null, ref: > lookup_gig_pricing_type.id]
+  charge_rate numeric(14,2) [not null]
+  currency_code char(3) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table gig_worker_skill [headercolor: #DD6B20] {
+  id bigint [pk, increment]
+  gig_worker_profile_id bigint [not null, ref: > gig_worker_profile.id]
+  skill_id bigint [not null, ref: > skill.id]
+  proficiency_level_id bigint [not null, ref: > lookup_proficiency_level.id]
+  years_experience numeric(4,1)
+  indexes {
+    (gig_worker_profile_id, skill_id) [unique]
+  }
+}
+
+Table gig_worker_availability [headercolor: #DD6B20] {
+  id bigint [pk, increment]
+  gig_worker_profile_id bigint [not null, ref: > gig_worker_profile.id]
+  availability_status_id bigint [not null, ref: > lookup_availability_status.id]
+  window_start_at timestamptz [not null]
+  window_end_at timestamptz [not null]
+}
+
+Table gig_request [headercolor: #DD6B20] {
+  id bigint [pk, increment]
+  organisation_id bigint [not null, ref: > organisation.id]
+  posted_by_user_id bigint [not null, ref: > app_user.id]
+  gig_code varchar(40) [not null]
+  title_text varchar(200) [not null]
+  content_language_id bigint [ref: > language.id]
+  city_id bigint [ref: > city.id]
+  work_type_id bigint [not null, ref: > work_type.id]
+  pricing_type_id bigint [not null, ref: > lookup_gig_pricing_type.id]
+  request_status_id bigint [not null, ref: > lookup_gig_request_status.id]
+  price_amount numeric(14,2) [not null]
+  currency_code char(3) [not null]
+  window_start_at timestamptz [not null]
+  window_end_at timestamptz [not null]
+  workers_needed int [not null, default: 1]
+  deleted_at timestamptz
+  indexes {
+    (organisation_id, gig_code) [unique]
+  }
+}
+
+Table gig_application [headercolor: #DD6B20] {
+  id bigint [pk, increment]
+  gig_request_id bigint [not null, ref: > gig_request.id]
+  gig_worker_profile_id bigint [not null, ref: > gig_worker_profile.id]
+  application_status_id bigint [not null, ref: > lookup_gig_application_status.id]
+  applied_at timestamptz [not null]
+  decided_by_user_id bigint [ref: > app_user.id]
+  decided_at timestamptz
+  indexes {
+    (gig_request_id, gig_worker_profile_id) [unique]
+  }
+  Note: 'One-way application flow (no bidirectional bidding).'
+}
+
+Table gig_assignment [headercolor: #C05621] {
+  id bigint [pk, increment]
+  gig_request_id bigint [not null, ref: > gig_request.id]
+  gig_application_id bigint [unique, not null, ref: - gig_application.id]
+  gig_worker_profile_id bigint [not null, ref: > gig_worker_profile.id]
+  fulfilment_status_id bigint [not null, ref: > lookup_gig_fulfilment_status.id]
+  assigned_start_at timestamptz [not null]
+  assigned_end_at timestamptz [not null]
+  external_handoff_ref varchar(150) [unique]
+  idempotency_key varchar(100) [unique, not null]
+  reconciled_at timestamptz
+  is_active boolean [not null, default: true]
+  Note: 'EXCLUDE USING gist prevents overlapping active windows per worker (B35).'
+}
+
+Table gig_earnings_snapshot [headercolor: #C53030] {
+  id bigint [pk, increment]
+  gig_assignment_id bigint [not null, ref: > gig_assignment.id]
+  source_system_code varchar(60) [not null]
+  external_sync_ref varchar(150) [not null]
+  estimated_amount numeric(14,2)
+  total_amount numeric(14,2)
+  projected_amount numeric(14,2)
+  currency_code char(3) [not null]
+  reconciled_at timestamptz [not null]
+  Note: 'Append-only external earnings boundary (Section 6).'
+}
+
+Table gig_worker_list_entry [headercolor: #DD6B20] {
+  id bigint [pk, increment]
+  organisation_id bigint [not null, ref: > organisation.id]
+  gig_worker_profile_id bigint [not null, ref: > gig_worker_profile.id]
+  list_type_id bigint [not null, ref: > lookup_gig_list_type.id]
+  added_by_user_id bigint [not null, ref: > app_user.id]
+  is_active boolean [not null, default: true]
+  indexes {
+    (organisation_id, gig_worker_profile_id, list_type_id) [unique]
+  }
+}
+
+Table gig_rating [headercolor: #DD6B20] {
+  id bigint [pk, increment]
+  gig_assignment_id bigint [not null, ref: > gig_assignment.id]
+  rated_by_user_id bigint [not null, ref: > app_user.id]
+  rating_score numeric(3,2) [not null]
+  review_text varchar(1000)
+  indexes {
+    (gig_assignment_id, rated_by_user_id) [unique]
+  }
+}
+
+TableGroup Gig_Lookups {
+  lookup_gig_pricing_type
+  lookup_gig_request_status
+  lookup_gig_application_status
+  lookup_gig_fulfilment_status
+  lookup_gig_list_type
+  lookup_availability_status
+}
+
+TableGroup Gig_Marketplace {
+  gig_worker_profile
+  gig_worker_service
+  gig_worker_skill
+  gig_worker_availability
+  gig_request
+  gig_application
+  gig_assignment
+  gig_earnings_snapshot
+  gig_worker_list_entry
+  gig_rating
+}
+
+// ============================================================================
+// 9. LICENCES, SEATS, DEVICES AND SESSIONS MODULE (Phase 3 - Rule Group 9)
+// ============================================================================
+// Cross-module upgrades to user_session (Module 3):
+Ref: user_session.licence_id > licence.id
+Ref: user_session.user_device_id > user_device.id
+Ref: user_session.session_status_id > lookup_session_status.id
+
+Table lookup_licence_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_seat_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_device_type [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_session_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_login_outcome [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table licence [headercolor: #553C9A] {
+  id bigint [pk, increment]
+  account_id bigint [not null, ref: > account.id]
+  licence_code varchar(50) [unique, not null]
+  licence_status_id bigint [not null, ref: > lookup_licence_status.id]
+  max_users int [not null]
+  max_devices_per_user int [not null]
+  starts_at timestamptz [not null]
+  ends_at timestamptz
+  Note: 'Rule Group 9: max_users > 0 AND max_devices_per_user > 0 enforced by CHECK.'
+}
+
+Table licence_seat [headercolor: #553C9A] {
+  id bigint [pk, increment]
+  licence_id bigint [not null, ref: > licence.id]
+  app_user_id bigint [not null, ref: > app_user.id]
+  seat_status_id bigint [not null, ref: > lookup_seat_status.id]
+  assigned_at timestamptz [not null]
+  released_at timestamptz
+  is_active boolean [not null, default: true]
+}
+
+Table user_device [headercolor: #553C9A] {
+  id bigint [pk, increment]
+  app_user_id bigint [not null, ref: > app_user.id]
+  device_type_id bigint [not null, ref: > lookup_device_type.id]
+  device_fingerprint varchar(150) [not null]
+  device_label varchar(120)
+  os_name varchar(60)
+  browser_name varchar(60)
+  is_trusted boolean [not null, default: false]
+  is_active boolean [not null, default: true]
+  last_seen_at timestamptz [not null]
+  revoked_at timestamptz
+  indexes {
+    (app_user_id, device_fingerprint) [unique]
+  }
+}
+
+Table device_session_revocation_event [headercolor: #C53030] {
+  id bigint [pk, increment]
+  app_user_id bigint [not null, ref: > app_user.id]
+  user_device_id bigint [ref: > user_device.id]
+  user_session_id bigint [ref: > user_session.id]
+  revoked_by_user_id bigint [not null, ref: > app_user.id]
+  reason_text varchar(300) [not null]
+  revoked_at timestamptz [not null]
+  Note: 'Append-only revocation audit per Rule Group 9.'
+}
+
+Table login_attempt [headercolor: #C53030] {
+  id bigint [pk, increment]
+  attempted_at timestamptz [pk, not null]
+  app_user_id bigint [ref: > app_user.id]
+  attempted_email varchar(254)
+  login_outcome_id bigint [not null, ref: > lookup_login_outcome.id]
+  device_fingerprint varchar(150)
+  ip_address inet
+  Note: 'RANGE partitioned monthly by attempted_at (2026_11..2027_06 + DEFAULT). Append-only.'
+}
+
+TableGroup Licences_Lookups {
+  lookup_licence_status
+  lookup_seat_status
+  lookup_device_type
+  lookup_session_status
+  lookup_login_outcome
+}
+
+TableGroup Licences_Devices_And_Sessions {
+  licence
+  licence_seat
+  user_device
+  device_session_revocation_event
+  login_attempt
+}
+
+// ============================================================================
+// 10. SOURCING AND CONSULTANT REQUESTS MODULE (Phase 3 - Backlog B37/B40/B43/B46)
+// ============================================================================
+Table lookup_sourcing_request_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_outreach_batch_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_outreach_recipient_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table sourcing_request [headercolor: #38A169] {
+  id bigint [pk, increment]
+  job_requirement_id bigint [not null, ref: > job_requirement.id]
+  consultant_user_id bigint [not null, ref: > app_user.id]
+  organisation_id bigint [not null, ref: > organisation.id]
+  request_status_id bigint [not null, ref: > lookup_sourcing_request_status.id]
+  requested_at timestamptz [not null]
+  decided_by_user_id bigint [ref: > app_user.id]
+  decided_at timestamptz
+  indexes {
+    (job_requirement_id, consultant_user_id) [unique]
+  }
+  Note: 'Trigger enforces job_requirement.is_open_to_consultants = TRUE (B46).'
+}
+
+Table sourcing_request_decision_history [headercolor: #C53030] {
+  id bigint [pk, increment]
+  sourcing_request_id bigint [not null, ref: > sourcing_request.id]
+  from_status_id bigint [ref: > lookup_sourcing_request_status.id]
+  to_status_id bigint [not null, ref: > lookup_sourcing_request_status.id]
+  decided_by_user_id bigint [not null, ref: > app_user.id]
+  decided_at timestamptz [not null]
+  Note: 'Append-only decision audit.'
+}
+
+Table outreach_batch [headercolor: #38A169] {
+  id bigint [pk, increment]
+  organisation_id bigint [not null, ref: > organisation.id]
+  job_requirement_id bigint [ref: > job_requirement.id]
+  contact_channel_id bigint [not null, ref: > lookup_contact_channel.id]
+  batch_status_id bigint [not null, ref: > lookup_outreach_batch_status.id]
+  batch_code varchar(50) [not null]
+  total_recipients int [not null, default: 0]
+  indexes {
+    (organisation_id, batch_code) [unique]
+  }
+}
+
+Table outreach_recipient [headercolor: #38A169] {
+  id bigint [pk, increment]
+  outreach_batch_id bigint [not null, ref: > outreach_batch.id]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  recipient_status_id bigint [not null, ref: > lookup_outreach_recipient_status.id]
+  external_delivery_ref varchar(150)
+  indexes {
+    (outreach_batch_id, candidate_profile_id) [unique]
+  }
+  Note: 'Trigger enforces fn_is_candidate_blocked() guard (Section 3).'
+}
+
+Table sourcing_shortlist_entry [headercolor: #38A169] {
+  id bigint [pk, increment]
+  sourcing_request_id bigint [not null, ref: > sourcing_request.id]
+  job_shortlist_id bigint [not null, ref: > job_shortlist.id]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  submitted_by_user_id bigint [not null, ref: > app_user.id]
+  indexes {
+    (sourcing_request_id, job_shortlist_id) [unique]
+  }
+  Note: 'References Jobs & Applications job_shortlist per Section 7.'
+}
+
+TableGroup Sourcing_Lookups {
+  lookup_sourcing_request_status
+  lookup_outreach_batch_status
+  lookup_outreach_recipient_status
+}
+
+TableGroup Sourcing_And_Consultants {
+  sourcing_request
+  sourcing_request_decision_history
+  outreach_batch
+  outreach_recipient
+  sourcing_shortlist_entry
+}
+
+// ============================================================================
+// 11. SUBSCRIPTIONS, WALLET, PAYMENTS & DOWNLOAD HISTORY (Phase 3 - Rule 10)
+// ============================================================================
+Table lookup_subscription_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_billing_cycle [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_payment_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_invoice_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_wallet_entry_type [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(50) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table lookup_refund_status [headercolor: #319795] {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table subscription_plan [headercolor: #744210] {
+  id bigint [pk, increment]
+  code varchar(50) [unique, not null]
+  plan_name varchar(150) [not null]
+  billing_cycle_id bigint [not null, ref: > lookup_billing_cycle.id]
+  price_amount numeric(14,2) [not null]
+  currency_code char(3) [not null]
+  included_users int [not null]
+  included_devices_per_user int [not null]
+  included_credits numeric(14,2) [not null, default: 0]
+}
+
+Table plan_entitlement [headercolor: #744210] {
+  id bigint [pk, increment]
+  subscription_plan_id bigint [not null, ref: > subscription_plan.id]
+  entitlement_code varchar(80) [not null]
+  entitlement_value_json jsonb [not null]
+  indexes {
+    (subscription_plan_id, entitlement_code) [unique]
+  }
+}
+
+Table subscription [headercolor: #744210] {
+  id bigint [pk, increment]
+  account_id bigint [not null, ref: > account.id]
+  licence_id bigint [not null, ref: > licence.id]
+  subscription_plan_id bigint [not null, ref: > subscription_plan.id]
+  subscription_status_id bigint [not null, ref: > lookup_subscription_status.id]
+  period_start_at timestamptz [not null]
+  period_end_at timestamptz [not null]
+  auto_renew boolean [not null, default: true]
+  cancelled_at timestamptz
+  Note: 'EXCLUDE USING gist prevents overlapping periods per licence (Rule 10 / B47).'
+}
+
+Table payment_order [headercolor: #744210] {
+  id bigint [pk, increment]
+  account_id bigint [not null, ref: > account.id]
+  subscription_id bigint [ref: > subscription.id]
+  payment_status_id bigint [not null, ref: > lookup_payment_status.id]
+  provider_code varchar(60) [not null]
+  external_payment_ref varchar(150)
+  idempotency_key varchar(100) [unique, not null]
+  amount numeric(14,2) [not null]
+  currency_code char(3) [not null]
+  Note: 'Section 6 gateway boundary: no raw card or bank data stored.'
+}
+
+Table invoice [headercolor: #744210] {
+  id bigint [pk, increment]
+  account_id bigint [not null, ref: > account.id]
+  subscription_id bigint [ref: > subscription.id]
+  payment_order_id bigint [ref: > payment_order.id]
+  invoice_number varchar(60) [unique, not null]
+  invoice_status_id bigint [not null, ref: > lookup_invoice_status.id]
+  subtotal_amount numeric(14,2) [not null]
+  tax_amount numeric(14,2) [not null]
+  total_amount numeric(14,2) [not null]
+  currency_code char(3) [not null]
+}
+
+Table payment_refund [headercolor: #744210] {
+  id bigint [pk, increment]
+  payment_order_id bigint [not null, ref: > payment_order.id]
+  refund_status_id bigint [not null, ref: > lookup_refund_status.id]
+  external_refund_ref varchar(150)
+  idempotency_key varchar(100) [unique, not null]
+  refund_amount numeric(14,2) [not null]
+  currency_code char(3) [not null]
+}
+
+Table wallet_account [headercolor: #744210] {
+  id bigint [pk, increment]
+  account_id bigint [unique, not null, ref: - account.id]
+  cached_balance_credits numeric(14,2) [not null, default: 0]
+  currency_code char(3) [not null]
+}
+
+Table wallet_ledger_entry [headercolor: #C53030] {
+  id bigint [pk, increment]
+  wallet_account_id bigint [not null, ref: > wallet_account.id]
+  wallet_entry_type_id bigint [not null, ref: > lookup_wallet_entry_type.id]
+  credit_delta numeric(14,2) [not null]
+  monetary_amount numeric(14,2)
+  currency_code char(3) [not null]
+  payment_order_id bigint [ref: > payment_order.id]
+  payment_refund_id bigint [ref: > payment_refund.id]
+  reversal_of_entry_id bigint [ref: > wallet_ledger_entry.id]
+  idempotency_key varchar(100) [unique, not null]
+  occurred_at timestamptz [not null]
+  Note: 'Append-only wallet ledger (Rule Group 10).'
+}
+
+Table payment_ledger_entry [headercolor: #C53030] {
+  id bigint [pk, increment]
+  payment_order_id bigint [not null, ref: > payment_order.id]
+  entry_direction char(6) [not null]
+  amount numeric(14,2) [not null]
+  currency_code char(3) [not null]
+  reversal_of_entry_id bigint [ref: > payment_ledger_entry.id]
+  idempotency_key varchar(100) [unique, not null]
+  occurred_at timestamptz [not null]
+  Note: 'Append-only payment ledger (Rule Group 10).'
+}
+
+Table profile_download_history [headercolor: #C53030] {
+  id bigint [pk, increment]
+  downloaded_at timestamptz [pk, not null]
+  actor_user_id bigint [not null, ref: > app_user.id]
+  organisation_id bigint [ref: > organisation.id]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  candidate_resume_version_id bigint [ref: > candidate_resume_version.id]
+  wallet_ledger_entry_id bigint [ref: > wallet_ledger_entry.id]
+  credits_deducted numeric(14,2) [not null, default: 0]
+  Note: 'RANGE partitioned monthly by downloaded_at (2026_11..2027_06 + DEFAULT). Append-only.'
+}
+
+TableGroup Subscriptions_Lookups {
+  lookup_subscription_status
+  lookup_billing_cycle
+  lookup_payment_status
+  lookup_invoice_status
+  lookup_wallet_entry_type
+  lookup_refund_status
+}
+
+TableGroup Subscriptions_Wallet_Payments {
+  subscription_plan
+  plan_entitlement
+  subscription
+  payment_order
+  invoice
+  payment_refund
+  wallet_account
+  wallet_ledger_entry
+  payment_ledger_entry
+  profile_download_history
+}
+
+// ============================================================================
+// 12. NOTIFICATIONS, PREFERENCES AND COMMUNITY MODULE (Phase 4 - B48/B57/B73)
+// ============================================================================
+Table lookup_notification_channel [headercolor: #319795] { id bigint [pk, increment]; code varchar(40) [unique, not null]; name_label_key varchar(150) [not null] }
+Table lookup_delivery_status [headercolor: #319795] { id bigint [pk, increment]; code varchar(40) [unique, not null]; name_label_key varchar(150) [not null] }
+Table lookup_alert_frequency [headercolor: #319795] { id bigint [pk, increment]; code varchar(40) [unique, not null]; name_label_key varchar(150) [not null] }
+Table lookup_reaction_type [headercolor: #319795] { id bigint [pk, increment]; code varchar(40) [unique, not null]; name_label_key varchar(150) [not null] }
+Table lookup_ticket_status [headercolor: #319795] { id bigint [pk, increment]; code varchar(40) [unique, not null]; name_label_key varchar(150) [not null] }
+Table lookup_ticket_priority [headercolor: #319795] { id bigint [pk, increment]; code varchar(40) [unique, not null]; name_label_key varchar(150) [not null]; priority_rank smallint [not null] }
+
+Table user_notification_preference [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  app_user_id bigint [not null, ref: > app_user.id]
+  notification_channel_id bigint [not null, ref: > lookup_notification_channel.id]
+  event_code varchar(80) [not null]
+  is_enabled boolean [not null, default: true]
+}
+
+Table user_job_alert_preference [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  app_user_id bigint [not null, ref: > app_user.id]
+  alert_frequency_id bigint [not null, ref: > lookup_alert_frequency.id]
+  alert_name varchar(120) [not null]
+  filter_criteria_json jsonb [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table user_language_preference [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  app_user_id bigint [unique, not null, ref: - app_user.id]
+  language_id bigint [not null, ref: > language.id]
+}
+
+Table user_privacy_setting [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  app_user_id bigint [unique, not null, ref: - app_user.id]
+  show_email_to_employers boolean [not null, default: false]
+  show_phone_to_employers boolean [not null, default: false]
+  allow_recruiter_outreach boolean [not null, default: true]
+  allow_public_indexing boolean [not null, default: false]
+}
+
+Table notification [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  recipient_user_id bigint [not null, ref: > app_user.id]
+  event_code varchar(80) [not null]
+  title_text varchar(200) [not null]
+  body_summary varchar(1000)
+  is_read boolean [not null, default: false]
+}
+
+Table community_post [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  author_user_id bigint [not null, ref: > app_user.id]
+  parent_post_id bigint [ref: > community_post.id]
+  content_language_id bigint [ref: > language.id]
+  title_text varchar(200)
+  body_text text [not null]
+  deleted_at timestamptz
+}
+
+Table community_post_reaction [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  community_post_id bigint [not null, ref: > community_post.id]
+  app_user_id bigint [not null, ref: > app_user.id]
+  reaction_type_id bigint [not null, ref: > lookup_reaction_type.id]
+}
+
+Table support_ticket [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  ticket_code varchar(40) [unique, not null]
+  requester_user_id bigint [not null, ref: > app_user.id]
+  assigned_to_user_id bigint [ref: > app_user.id]
+  ticket_status_id bigint [not null, ref: > lookup_ticket_status.id]
+  ticket_priority_id bigint [not null, ref: > lookup_ticket_priority.id]
+  subject_text varchar(200) [not null]
+}
+
+Table faq_entry [headercolor: #2B6CB0] {
+  id bigint [pk, increment]
+  faq_code varchar(60) [not null]
+  category_code varchar(60) [not null]
+  content_language_id bigint [not null, ref: > language.id]
+  question_text varchar(400) [not null]
+  is_published boolean [not null, default: true]
+}
+
+Table referral_event [headercolor: #C53030] {
+  id bigint [pk, increment]
+  candidate_referral_id bigint [not null, ref: > candidate_referral.id]
+  event_code varchar(60) [not null]
+  occurred_at timestamptz [not null]
+  Note: 'Append-only referral lifecycle events linked to Module 1 candidate_referral.'
+}
+
+Table notification_delivery [headercolor: #C53030] {
+  id bigint [pk, increment]
+  queued_at timestamptz [pk, not null]
+  notification_id bigint [not null, ref: > notification.id]
+  notification_channel_id bigint [not null, ref: > lookup_notification_channel.id]
+  delivery_status_id bigint [not null, ref: > lookup_delivery_status.id]
+  provider_code varchar(60) [not null]
+  idempotency_key varchar(100) [not null]
+  Note: 'RANGE partitioned monthly by queued_at (2026_11..2027_06 + DEFAULT). Append-only (B57/B73).'
+}
+
+Table social_share_event [headercolor: #C53030] {
+  id bigint [pk, increment]
+  shared_at timestamptz [pk, not null]
+  actor_user_id bigint [ref: > app_user.id]
+  platform_code varchar(40) [not null]
+  entity_name varchar(60) [not null]
+  entity_id bigint [not null]
+  outbound_url varchar(500) [not null]
+  Note: 'RANGE partitioned monthly by shared_at. Section 6 social sharing boundary.'
+}
+
+TableGroup Notifications_Lookups {
+  lookup_notification_channel
+  lookup_delivery_status
+  lookup_alert_frequency
+  lookup_reaction_type
+  lookup_ticket_status
+  lookup_ticket_priority
+}
+
+TableGroup Notifications_Preferences_Community {
+  user_notification_preference
+  user_job_alert_preference
+  user_language_preference
+  user_privacy_setting
+  notification
+  community_post
+  community_post_reaction
+  support_ticket
+  faq_entry
+  referral_event
+  notification_delivery
+  social_share_event
+}
+
+// ============================================================================
+// 13. ANALYTICS LAYER AND REPORTING MARTS (Phase 4 - Star Schema & SCD2)
+// ============================================================================
+Table anl_dim_date [headercolor: #1A365D] {
+  date_key int [pk]
+  calendar_date date [unique, not null]
+  week_of_year smallint [not null]
+  month_number smallint [not null]
+  quarter_number smallint [not null]
+  year_number smallint [not null]
+  is_weekend boolean [not null]
+}
+
+Table anl_dim_geography [headercolor: #1A365D] {
+  id bigint [pk, increment]
+  source_city_id bigint [unique, ref: > city.id]
+  city_name varchar(120) [not null]
+  state_code varchar(20)
+  country_iso_alpha2 char(2) [not null]
+  currency_code char(3) [not null]
+}
+
+Table anl_dim_organisation [headercolor: #1A365D] {
+  id bigint [pk, increment]
+  source_organisation_id bigint [not null, ref: > organisation.id]
+  display_name varchar(150) [not null]
+  effective_from timestamptz [not null]
+  effective_to timestamptz
+  is_current boolean [not null, default: true]
+}
+
+Table anl_dim_job_requirement [headercolor: #1A365D] {
+  id bigint [pk, increment]
+  source_job_requirement_id bigint [not null, ref: > job_requirement.id]
+  job_code varchar(40) [not null]
+  job_category_code varchar(40) [not null]
+  job_status_code varchar(40) [not null]
+  is_open_to_consultants boolean [not null]
+  effective_from timestamptz [not null]
+  effective_to timestamptz
+  is_current boolean [not null, default: true]
+}
+
+Table anl_dim_candidate [headercolor: #1A365D] {
+  id bigint [pk, increment]
+  source_candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  total_experience_months smallint [not null]
+  is_open_to_work boolean [not null]
+  completion_score_pct numeric(5,2) [not null]
+  effective_from timestamptz [not null]
+  effective_to timestamptz
+  is_current boolean [not null, default: true]
+}
+
+Table anl_dim_gig_worker [headercolor: #1A365D] {
+  id bigint [pk, increment]
+  source_gig_worker_id bigint [not null, ref: > gig_worker_profile.id]
+  is_verified boolean [not null]
+  is_available boolean [not null]
+  effective_from timestamptz [not null]
+  effective_to timestamptz
+  is_current boolean [not null, default: true]
+}
+
+Table anl_fact_application [headercolor: #2A4365] {
+  id bigint [pk, increment]
+  source_job_application_id bigint [unique, not null, ref: - job_application.id]
+  applied_date_key int [not null, ref: > anl_dim_date.date_key]
+  dim_organisation_id bigint [not null, ref: > anl_dim_organisation.id]
+  dim_job_requirement_id bigint [not null, ref: > anl_dim_job_requirement.id]
+  dim_candidate_id bigint [not null, ref: > anl_dim_candidate.id]
+  dim_geography_id bigint [ref: > anl_dim_geography.id]
+  current_status_code varchar(40) [not null]
+  is_joined boolean [not null]
+  is_rejected boolean [not null]
+}
+
+Table anl_fact_gig_assignment [headercolor: #2A4365] {
+  id bigint [pk, increment]
+  source_gig_assignment_id bigint [unique, not null, ref: - gig_assignment.id]
+  assigned_date_key int [not null, ref: > anl_dim_date.date_key]
+  dim_organisation_id bigint [not null, ref: > anl_dim_organisation.id]
+  dim_gig_worker_id bigint [not null, ref: > anl_dim_gig_worker.id]
+  dim_geography_id bigint [ref: > anl_dim_geography.id]
+  reconciled_total_amount numeric(14,2)
+  rating_score numeric(3,2)
+}
+
+Table anl_fact_revenue_transaction [headercolor: #2A4365] {
+  id bigint [pk, increment]
+  source_payment_order_id bigint [unique, not null, ref: - payment_order.id]
+  transaction_date_key int [not null, ref: > anl_dim_date.date_key]
+  dim_organisation_id bigint [ref: > anl_dim_organisation.id]
+  account_id bigint [not null, ref: > account.id]
+  gross_amount numeric(14,2) [not null]
+  refunded_amount numeric(14,2) [not null]
+  net_amount numeric(14,2) [not null]
+  currency_code char(3) [not null]
+}
+
+Table anl_fact_profile_engagement [headercolor: #2A4365] {
+  id bigint [pk, increment]
+  activity_date_key int [not null, ref: > anl_dim_date.date_key]
+  dim_candidate_id bigint [not null, ref: > anl_dim_candidate.id]
+  dim_organisation_id bigint [ref: > anl_dim_organisation.id]
+  profile_view_count int [not null]
+  profile_download_count int [not null]
+  outreach_sent_count int [not null]
+  credits_consumed numeric(14,2) [not null]
+}
+
+Table anl_agg_daily_hiring_pipeline [headercolor: #2C5282] {
+  id bigint [pk, increment]
+  date_key int [not null, ref: > anl_dim_date.date_key]
+  dim_organisation_id bigint [not null, ref: > anl_dim_organisation.id]
+  job_category_code varchar(40) [not null]
+  applications_count int [not null]
+  shortlisted_count int [not null]
+  joined_count int [not null]
+}
+
+Table anl_agg_daily_gig_marketplace [headercolor: #2C5282] {
+  id bigint [pk, increment]
+  date_key int [not null, ref: > anl_dim_date.date_key]
+  dim_organisation_id bigint [not null, ref: > anl_dim_organisation.id]
+  gig_requests_opened int [not null]
+  gig_assignments_created int [not null]
+  total_reconciled_earnings numeric(14,2) [not null]
+}
+
+TableGroup Analytics_Dimensions {
+  anl_dim_date
+  anl_dim_geography
+  anl_dim_organisation
+  anl_dim_job_requirement
+  anl_dim_candidate
+  anl_dim_gig_worker
+}
+
+TableGroup Analytics_Facts_And_Aggregates {
+  anl_fact_application
+  anl_fact_gig_assignment
+  anl_fact_revenue_transaction
+  anl_fact_profile_engagement
+  anl_agg_daily_hiring_pipeline
+  anl_agg_daily_gig_marketplace
+}
+
+// ============================================================================
+// 14. FINAL CROSS-MODULE REFERENTIAL INTEGRITY PASS (99_cross_module_integration)
+// ============================================================================
+// Analytics -> OLTP links
+Ref: anl_dim_organisation.account_id > account.id
+Ref: anl_dim_job_requirement.source_organisation_id > organisation.id
+
+// Wallet ledger credit consumption -> business entities
+Ref: wallet_ledger_entry.job_requirement_id > job_requirement.id
+Ref: wallet_ledger_entry.outreach_batch_id > outreach_batch.id
+Ref: wallet_ledger_entry.candidate_profile_id > candidate_profile.id
+
+// Applications attribution -> Sourcing & Referrals
+Ref: job_application.sourcing_request_id > sourcing_request.id
+Ref: job_application.candidate_referral_id > candidate_referral.id
+
+// Licences -> active subscription quick lookup
+Ref: licence.current_subscription_id > subscription.id
+
+// Invoices -> billed legal entity & tax ID
+Ref: invoice.organisation_id > organisation.id
+Ref: invoice.organisation_tax_identifier_id > organisation_tax_identifier.id
+
+// Notifications -> typed workflow context
+Ref: notification.job_requirement_id > job_requirement.id
+Ref: notification.job_application_id > job_application.id
+Ref: notification.gig_request_id > gig_request.id
+Ref: notification.sourcing_request_id > sourcing_request.id
+Ref: notification.support_ticket_id > support_ticket.id
+
+// Support tickets -> affected account & organisation
+Ref: support_ticket.account_id > account.id
+Ref: support_ticket.organisation_id > organisation.id
+
+// Gig requests -> optional wallet posting fee ledger entry
+Ref: gig_request.wallet_ledger_entry_id > wallet_ledger_entry.id

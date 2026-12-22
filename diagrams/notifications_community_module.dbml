@@ -1,0 +1,41 @@
+// ============================================================================
+// Talentra Database - Notifications, Preferences & Community Module ER Diagram
+// Paste into https://dbdiagram.io for module-focused review.
+// ============================================================================
+
+Project Talentra_Notifications_Community {
+  database_type: 'PostgreSQL'
+}
+
+// External references
+Table app_user { id bigint [pk] }
+Table language { id bigint [pk] }
+Table candidate_referral { id bigint [pk] }
+
+// Lookups
+Table lookup_notification_channel { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_delivery_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_alert_frequency { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_reaction_type { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_ticket_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_ticket_priority { id bigint [pk]; code varchar(40) [unique] }
+
+// Core & Partitions
+Table user_notification_preference { id bigint [pk]; app_user_id bigint [ref: > app_user.id]; notification_channel_id bigint [ref: > lookup_notification_channel.id] }
+Table user_job_alert_preference { id bigint [pk]; app_user_id bigint [ref: > app_user.id]; alert_frequency_id bigint [ref: > lookup_alert_frequency.id] }
+Table user_language_preference { id bigint [pk]; app_user_id bigint [unique, ref: - app_user.id]; language_id bigint [ref: > language.id] }
+Table user_privacy_setting { id bigint [pk]; app_user_id bigint [unique, ref: - app_user.id] }
+Table notification { id bigint [pk]; recipient_user_id bigint [ref: > app_user.id] }
+Table notification_delivery {
+  id bigint [pk]
+  queued_at timestamptz [pk]
+  notification_id bigint [ref: > notification.id]
+  notification_channel_id bigint [ref: > lookup_notification_channel.id]
+  delivery_status_id bigint [ref: > lookup_delivery_status.id]
+}
+Table community_post { id bigint [pk]; author_user_id bigint [ref: > app_user.id]; parent_post_id bigint [ref: > community_post.id]; content_language_id bigint [ref: > language.id] }
+Table community_post_reaction { id bigint [pk]; community_post_id bigint [ref: > community_post.id]; app_user_id bigint [ref: > app_user.id]; reaction_type_id bigint [ref: > lookup_reaction_type.id] }
+Table support_ticket { id bigint [pk]; requester_user_id bigint [ref: > app_user.id]; assigned_to_user_id bigint [ref: > app_user.id]; ticket_status_id bigint [ref: > lookup_ticket_status.id]; ticket_priority_id bigint [ref: > lookup_ticket_priority.id] }
+Table faq_entry { id bigint [pk]; content_language_id bigint [ref: > language.id] }
+Table referral_event { id bigint [pk]; candidate_referral_id bigint [ref: > candidate_referral.id] }
+Table social_share_event { id bigint [pk]; shared_at timestamptz [pk]; actor_user_id bigint [ref: > app_user.id] }

@@ -1,0 +1,94 @@
+// ============================================================================
+// Talentra Database - Gig Marketplace Module ER Diagram (Separate Subsystem)
+// Paste into https://dbdiagram.io for module-focused review.
+// ============================================================================
+
+Project Talentra_Gig_Marketplace {
+  database_type: 'PostgreSQL'
+}
+
+// External references
+Table app_user { id bigint [pk] }
+Table organisation { id bigint [pk] }
+Table candidate_profile { id bigint [pk] }
+Table city { id bigint [pk] }
+Table skill { id bigint [pk] }
+Table work_type { id bigint [pk] }
+Table language { id bigint [pk] }
+Table lookup_proficiency_level { id bigint [pk] }
+
+// Lookups
+Table lookup_gig_pricing_type { id bigint [pk]; code varchar(30) [unique] }
+Table lookup_gig_request_status { id bigint [pk]; code varchar(30) [unique] }
+Table lookup_gig_application_status { id bigint [pk]; code varchar(30) [unique] }
+Table lookup_gig_fulfilment_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_gig_list_type { id bigint [pk]; code varchar(30) [unique] }
+Table lookup_availability_status { id bigint [pk]; code varchar(40) [unique] }
+
+// Core Tables
+Table gig_worker_profile {
+  id bigint [pk]
+  app_user_id bigint [unique, ref: - app_user.id]
+  candidate_profile_id bigint [ref: > candidate_profile.id]
+  primary_city_id bigint [ref: > city.id]
+  default_pricing_type_id bigint [ref: > lookup_gig_pricing_type.id]
+  default_charge_rate numeric(14,2)
+  currency_code char(3)
+}
+
+Table gig_worker_service { id bigint [pk]; gig_worker_profile_id bigint [ref: > gig_worker_profile.id]; pricing_type_id bigint [ref: > lookup_gig_pricing_type.id] }
+Table gig_worker_skill { id bigint [pk]; gig_worker_profile_id bigint [ref: > gig_worker_profile.id]; skill_id bigint [ref: > skill.id]; proficiency_level_id bigint [ref: > lookup_proficiency_level.id] }
+Table gig_worker_availability { id bigint [pk]; gig_worker_profile_id bigint [ref: > gig_worker_profile.id]; availability_status_id bigint [ref: > lookup_availability_status.id] }
+
+Table gig_request {
+  id bigint [pk]
+  organisation_id bigint [ref: > organisation.id]
+  posted_by_user_id bigint [ref: > app_user.id]
+  city_id bigint [ref: > city.id]
+  work_type_id bigint [ref: > work_type.id]
+  pricing_type_id bigint [ref: > lookup_gig_pricing_type.id]
+  request_status_id bigint [ref: > lookup_gig_request_status.id]
+  price_amount numeric(14,2)
+  currency_code char(3)
+}
+
+Table gig_application {
+  id bigint [pk]
+  gig_request_id bigint [ref: > gig_request.id]
+  gig_worker_profile_id bigint [ref: > gig_worker_profile.id]
+  application_status_id bigint [ref: > lookup_gig_application_status.id]
+}
+
+Table gig_assignment {
+  id bigint [pk]
+  gig_request_id bigint [ref: > gig_request.id]
+  gig_application_id bigint [unique, ref: - gig_application.id]
+  gig_worker_profile_id bigint [ref: > gig_worker_profile.id]
+  fulfilment_status_id bigint [ref: > lookup_gig_fulfilment_status.id]
+  assigned_start_at timestamptz
+  assigned_end_at timestamptz
+  external_handoff_ref varchar(150) [unique]
+}
+
+Table gig_earnings_snapshot {
+  id bigint [pk]
+  gig_assignment_id bigint [ref: > gig_assignment.id]
+  estimated_amount numeric(14,2)
+  total_amount numeric(14,2)
+  projected_amount numeric(14,2)
+  currency_code char(3)
+}
+
+Table gig_worker_list_entry {
+  id bigint [pk]
+  organisation_id bigint [ref: > organisation.id]
+  gig_worker_profile_id bigint [ref: > gig_worker_profile.id]
+  list_type_id bigint [ref: > lookup_gig_list_type.id]
+}
+
+Table gig_rating {
+  id bigint [pk]
+  gig_assignment_id bigint [ref: > gig_assignment.id]
+  rated_by_user_id bigint [ref: > app_user.id]
+  rating_score numeric(3,2)
+}

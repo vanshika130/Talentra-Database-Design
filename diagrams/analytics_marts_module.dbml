@@ -1,0 +1,61 @@
+// ============================================================================
+// Talentra Database - Analytics Layer & Reporting Marts (Star Schema ERD)
+// Paste into https://dbdiagram.io for module-focused review.
+// ============================================================================
+
+Project Talentra_Analytics_Marts {
+  database_type: 'PostgreSQL'
+}
+
+// OLTP Source Refs
+Table city { id bigint [pk] }
+Table organisation { id bigint [pk] }
+Table job_requirement { id bigint [pk] }
+Table candidate_profile { id bigint [pk] }
+Table gig_worker_profile { id bigint [pk] }
+Table job_application { id bigint [pk] }
+Table gig_assignment { id bigint [pk] }
+Table payment_order { id bigint [pk] }
+Table account { id bigint [pk] }
+
+// Dimensions
+Table anl_dim_date { date_key int [pk]; calendar_date date [unique] }
+Table anl_dim_geography { id bigint [pk]; source_city_id bigint [unique, ref: > city.id] }
+Table anl_dim_organisation { id bigint [pk]; source_organisation_id bigint [ref: > organisation.id]; is_current boolean }
+Table anl_dim_job_requirement { id bigint [pk]; source_job_requirement_id bigint [ref: > job_requirement.id]; is_current boolean }
+Table anl_dim_candidate { id bigint [pk]; source_candidate_profile_id bigint [ref: > candidate_profile.id]; is_current boolean }
+Table anl_dim_gig_worker { id bigint [pk]; source_gig_worker_id bigint [ref: > gig_worker_profile.id]; is_current boolean }
+
+// Facts & Aggregates
+Table anl_fact_application {
+  id bigint [pk]
+  source_job_application_id bigint [unique, ref: - job_application.id]
+  applied_date_key int [ref: > anl_dim_date.date_key]
+  dim_organisation_id bigint [ref: > anl_dim_organisation.id]
+  dim_job_requirement_id bigint [ref: > anl_dim_job_requirement.id]
+  dim_candidate_id bigint [ref: > anl_dim_candidate.id]
+  dim_geography_id bigint [ref: > anl_dim_geography.id]
+}
+Table anl_fact_gig_assignment {
+  id bigint [pk]
+  source_gig_assignment_id bigint [unique, ref: - gig_assignment.id]
+  assigned_date_key int [ref: > anl_dim_date.date_key]
+  dim_organisation_id bigint [ref: > anl_dim_organisation.id]
+  dim_gig_worker_id bigint [ref: > anl_dim_gig_worker.id]
+  dim_geography_id bigint [ref: > anl_dim_geography.id]
+}
+Table anl_fact_revenue_transaction {
+  id bigint [pk]
+  source_payment_order_id bigint [unique, ref: - payment_order.id]
+  transaction_date_key int [ref: > anl_dim_date.date_key]
+  dim_organisation_id bigint [ref: > anl_dim_organisation.id]
+  account_id bigint [ref: > account.id]
+}
+Table anl_fact_profile_engagement {
+  id bigint [pk]
+  activity_date_key int [ref: > anl_dim_date.date_key]
+  dim_candidate_id bigint [ref: > anl_dim_candidate.id]
+  dim_organisation_id bigint [ref: > anl_dim_organisation.id]
+}
+Table anl_agg_daily_hiring_pipeline { id bigint [pk]; date_key int [ref: > anl_dim_date.date_key]; dim_organisation_id bigint [ref: > anl_dim_organisation.id] }
+Table anl_agg_daily_gig_marketplace { id bigint [pk]; date_key int [ref: > anl_dim_date.date_key]; dim_organisation_id bigint [ref: > anl_dim_organisation.id] }

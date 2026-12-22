@@ -1,0 +1,88 @@
+// ============================================================================
+// Talentra Database - Organisation and Account Module (Phase 2) ER Diagram
+// Paste into https://dbdiagram.io for module-focused review.
+// ============================================================================
+
+Project Talentra_Organisation_And_Account {
+  database_type: 'PostgreSQL'
+}
+
+// External references
+Table app_user { id bigint [pk]; account_email varchar(254) [unique] }
+Table country { id bigint [pk]; iso_alpha2 char(2) [unique] }
+Table state { id bigint [pk] }
+Table city { id bigint [pk] }
+Table industry { id bigint [pk] }
+Table language { id bigint [pk] }
+Table job_requirement { id bigint [pk]; organisation_id bigint [ref: > organisation.id] }
+
+// Lookups
+Table lookup_account_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_organisation_type { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_org_verification_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_tax_identifier_type { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_account_admin_role { id bigint [pk]; code varchar(40) [unique] }
+
+// Core Tables
+Table account {
+  id bigint [pk]
+  account_code varchar(40) [unique]
+  account_name varchar(200)
+  account_status_id bigint [ref: > lookup_account_status.id]
+  primary_country_id bigint [ref: > country.id]
+  billing_email varchar(254)
+}
+
+Table organisation {
+  id bigint [pk]
+  account_id bigint [ref: > account.id]
+  parent_organisation_id bigint [ref: > organisation.id]
+  organisation_type_id bigint [ref: > lookup_organisation_type.id]
+  industry_id bigint [ref: > industry.id]
+  verification_status_id bigint [ref: > lookup_org_verification_status.id]
+  content_language_id bigint [ref: > language.id]
+  legal_name varchar(200)
+  display_name varchar(150)
+}
+
+Table account_administrator {
+  id bigint [pk]
+  account_id bigint [ref: > account.id]
+  app_user_id bigint [ref: > app_user.id]
+  account_admin_role_id bigint [ref: > lookup_account_admin_role.id]
+}
+
+Table organisation_location {
+  id bigint [pk]
+  organisation_id bigint [ref: > organisation.id]
+  country_id bigint [ref: > country.id]
+  state_id bigint [ref: > state.id]
+  city_id bigint [ref: > city.id]
+  is_headquarters boolean
+}
+
+Table organisation_tax_identifier {
+  id bigint [pk]
+  organisation_id bigint [ref: > organisation.id]
+  country_id bigint [ref: > country.id]
+  tax_identifier_type_id bigint [ref: > lookup_tax_identifier_type.id]
+  identifier_value varchar(80)
+  verification_status_id bigint [ref: > lookup_org_verification_status.id]
+}
+
+Table organisation_recruiter_mapping {
+  id bigint [pk]
+  organisation_id bigint [ref: > organisation.id]
+  recruiter_user_id bigint [ref: > app_user.id]
+  assigned_by_user_id bigint [ref: > app_user.id]
+  effective_from timestamptz
+  effective_to timestamptz
+}
+
+Table organisation_verification_event {
+  id bigint [pk]
+  organisation_id bigint [ref: > organisation.id]
+  verification_status_id bigint [ref: > lookup_org_verification_status.id]
+  provider_code varchar(60)
+  occurred_at timestamptz
+}

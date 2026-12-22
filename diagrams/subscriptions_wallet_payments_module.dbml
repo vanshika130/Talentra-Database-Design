@@ -1,0 +1,76 @@
+// ============================================================================
+// Talentra Database - Subscriptions, Wallet, Payments & Download History ERD
+// Paste into https://dbdiagram.io for module-focused review.
+// ============================================================================
+
+Project Talentra_Subscriptions_Wallet_Payments {
+  database_type: 'PostgreSQL'
+}
+
+// External references
+Table account { id bigint [pk] }
+Table licence { id bigint [pk] }
+Table app_user { id bigint [pk] }
+Table organisation { id bigint [pk] }
+Table candidate_profile { id bigint [pk] }
+Table candidate_resume_version { id bigint [pk] }
+
+// Lookups
+Table lookup_subscription_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_billing_cycle { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_payment_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_invoice_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_wallet_entry_type { id bigint [pk]; code varchar(50) [unique] }
+Table lookup_refund_status { id bigint [pk]; code varchar(40) [unique] }
+
+// Core & Append-Only Ledgers
+Table subscription_plan { id bigint [pk]; code varchar(50) [unique]; billing_cycle_id bigint [ref: > lookup_billing_cycle.id] }
+Table plan_entitlement { id bigint [pk]; subscription_plan_id bigint [ref: > subscription_plan.id] }
+Table subscription {
+  id bigint [pk]
+  account_id bigint [ref: > account.id]
+  licence_id bigint [ref: > licence.id]
+  subscription_plan_id bigint [ref: > subscription_plan.id]
+  subscription_status_id bigint [ref: > lookup_subscription_status.id]
+}
+Table payment_order {
+  id bigint [pk]
+  account_id bigint [ref: > account.id]
+  subscription_id bigint [ref: > subscription.id]
+  payment_status_id bigint [ref: > lookup_payment_status.id]
+}
+Table invoice {
+  id bigint [pk]
+  account_id bigint [ref: > account.id]
+  subscription_id bigint [ref: > subscription.id]
+  payment_order_id bigint [ref: > payment_order.id]
+  invoice_status_id bigint [ref: > lookup_invoice_status.id]
+}
+Table payment_refund {
+  id bigint [pk]
+  payment_order_id bigint [ref: > payment_order.id]
+  refund_status_id bigint [ref: > lookup_refund_status.id]
+}
+Table wallet_account { id bigint [pk]; account_id bigint [unique, ref: - account.id] }
+Table wallet_ledger_entry {
+  id bigint [pk]
+  wallet_account_id bigint [ref: > wallet_account.id]
+  wallet_entry_type_id bigint [ref: > lookup_wallet_entry_type.id]
+  payment_order_id bigint [ref: > payment_order.id]
+  payment_refund_id bigint [ref: > payment_refund.id]
+  reversal_of_entry_id bigint [ref: > wallet_ledger_entry.id]
+}
+Table payment_ledger_entry {
+  id bigint [pk]
+  payment_order_id bigint [ref: > payment_order.id]
+  reversal_of_entry_id bigint [ref: > payment_ledger_entry.id]
+}
+Table profile_download_history {
+  id bigint [pk]
+  downloaded_at timestamptz [pk]
+  actor_user_id bigint [ref: > app_user.id]
+  organisation_id bigint [ref: > organisation.id]
+  candidate_profile_id bigint [ref: > candidate_profile.id]
+  candidate_resume_version_id bigint [ref: > candidate_resume_version.id]
+  wallet_ledger_entry_id bigint [ref: > wallet_ledger_entry.id]
+}

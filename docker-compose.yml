@@ -1,0 +1,44 @@
+services:
+  talentra-postgres:
+    image: postgres:16-alpine
+    container_name: talentra-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-talentra}
+      POSTGRES_USER: ${POSTGRES_USER:-talentra_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-talentra_dev_password}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --locale=C.UTF-8"
+      TZ: "UTC"
+      PGTZ: "UTC"
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    command:
+      - postgres
+      - -c
+      - timezone=UTC
+      - -c
+      - max_connections=100
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - effective_cache_size=1GB
+      - -c
+      - log_min_duration_statement=500
+    volumes:
+      - talentra_pgdata:/var/lib/postgresql/data
+      - ./db:/opt/talentra/db:ro
+      - ./scripts/init_db.sh:/docker-entrypoint-initdb.d/01_init_talentra.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-talentra_admin} -d ${POSTGRES_DB:-talentra}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  talentra_pgdata:
+    name: talentra_pgdata

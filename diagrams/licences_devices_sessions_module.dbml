@@ -1,0 +1,65 @@
+// ============================================================================
+// Talentra Database - Licences, Seats, Devices & Sessions Module ER Diagram
+// Paste into https://dbdiagram.io for module-focused review.
+// ============================================================================
+
+Project Talentra_Licences_Devices_Sessions {
+  database_type: 'PostgreSQL'
+}
+
+// External references
+Table account { id bigint [pk] }
+Table app_user { id bigint [pk] }
+Table user_session {
+  id bigint [pk]
+  app_user_id bigint [ref: > app_user.id]
+  licence_id bigint [ref: > licence.id]
+  user_device_id bigint [ref: > user_device.id]
+  session_status_id bigint [ref: > lookup_session_status.id]
+}
+
+// Lookups
+Table lookup_licence_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_seat_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_device_type { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_session_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_login_outcome { id bigint [pk]; code varchar(40) [unique] }
+
+// Core & Audit
+Table licence {
+  id bigint [pk]
+  account_id bigint [ref: > account.id]
+  licence_code varchar(50) [unique]
+  licence_status_id bigint [ref: > lookup_licence_status.id]
+  max_users int
+  max_devices_per_user int
+}
+
+Table licence_seat {
+  id bigint [pk]
+  licence_id bigint [ref: > licence.id]
+  app_user_id bigint [ref: > app_user.id]
+  seat_status_id bigint [ref: > lookup_seat_status.id]
+}
+
+Table user_device {
+  id bigint [pk]
+  app_user_id bigint [ref: > app_user.id]
+  device_type_id bigint [ref: > lookup_device_type.id]
+  device_fingerprint varchar(150)
+}
+
+Table device_session_revocation_event {
+  id bigint [pk]
+  app_user_id bigint [ref: > app_user.id]
+  user_device_id bigint [ref: > user_device.id]
+  user_session_id bigint [ref: > user_session.id]
+  revoked_by_user_id bigint [ref: > app_user.id]
+}
+
+Table login_attempt {
+  id bigint [pk]
+  attempted_at timestamptz [pk]
+  app_user_id bigint [ref: > app_user.id]
+  login_outcome_id bigint [ref: > lookup_login_outcome.id]
+}

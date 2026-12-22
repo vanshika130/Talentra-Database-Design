@@ -1,0 +1,61 @@
+// ============================================================================
+// Talentra Database - Administration Module (Phase 2) ER Diagram
+// Paste into https://dbdiagram.io for module-focused review.
+// ============================================================================
+
+Project Talentra_Administration_Module {
+  database_type: 'PostgreSQL'
+}
+
+// External references (owned by other modules)
+Table app_user { id bigint [pk]; account_email varchar(254) [unique]; user_status_id bigint [ref: > lookup_user_status.id]; primary_language_id bigint [ref: > language.id] }
+Table language { id bigint [pk]; code varchar(10) }
+Table organisation { id bigint [pk]; display_name varchar(150) }
+Table candidate_profile { id bigint [pk]; public_slug varchar(80) }
+
+// Lookups
+Table lookup_user_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_credential_type { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_consent_type { id bigint [pk]; code varchar(50) [unique] }
+Table lookup_identity_verification_status { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_block_target_type { id bigint [pk]; code varchar(40) [unique] }
+Table lookup_audit_action { id bigint [pk]; code varchar(50) [unique] }
+Table lookup_error_severity { id bigint [pk]; code varchar(30) [unique] }
+
+// RBAC & Security
+Table app_role { id bigint [pk]; code varchar(40) [unique] }
+Table permission { id bigint [pk]; code varchar(80) [unique]; module_code varchar(40) }
+Table role_permission { id bigint [pk]; app_role_id bigint [ref: > app_role.id]; permission_id bigint [ref: > permission.id] }
+Table user_role { id bigint [pk]; app_user_id bigint [ref: > app_user.id]; app_role_id bigint [ref: > app_role.id] }
+Table user_credential { id bigint [pk]; app_user_id bigint [ref: > app_user.id]; credential_type_id bigint [ref: > lookup_credential_type.id] }
+Table user_identity_verification { id bigint [pk]; app_user_id bigint [ref: > app_user.id]; verification_status_id bigint [ref: > lookup_identity_verification_status.id] }
+Table user_session { id bigint [pk]; app_user_id bigint [ref: > app_user.id]; revoked_by_user_id bigint [ref: > app_user.id] }
+Table user_consent_record { id bigint [pk]; app_user_id bigint [ref: > app_user.id]; consent_type_id bigint [ref: > lookup_consent_type.id] }
+Table blocking_entry {
+  id bigint [pk]
+  blocker_user_id bigint [ref: > app_user.id]
+  blocker_candidate_id bigint [ref: > candidate_profile.id]
+  target_type_id bigint [ref: > lookup_block_target_type.id]
+  blocked_user_id bigint [ref: > app_user.id]
+  blocked_organisation_id bigint [ref: > organisation.id]
+  blocked_candidate_id bigint [ref: > candidate_profile.id]
+}
+
+// Partitioned Append-Only Logs
+Table audit_event_log {
+  id bigint [pk]
+  occurred_at timestamptz [pk]
+  actor_user_id bigint [ref: > app_user.id]
+  audit_action_id bigint [ref: > lookup_audit_action.id]
+  entity_name varchar(80)
+  entity_id bigint
+}
+
+Table system_error_log {
+  id bigint [pk]
+  occurred_at timestamptz [pk]
+  error_severity_id bigint [ref: > lookup_error_severity.id]
+  module_code varchar(40)
+  error_code varchar(60)
+  actor_user_id bigint [ref: > app_user.id]
+}

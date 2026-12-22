@@ -1,0 +1,446 @@
+// ============================================================================
+// Talentra Database - Profile Module (Phase 1) ER Diagram (DBML)
+// Paste this entire file into https://dbdiagram.io to generate the ER diagram.
+// ============================================================================
+
+Project Talentra_Profile_Module {
+  database_type: 'PostgreSQL'
+  Note: 'Talentra Job Search & Demand Management Platform - Module 1: Profile (PostgreSQL 16)'
+}
+
+// ----------------------------------------------------------------------------
+// Cross-Module Anchor Stubs (Phase 2)
+// ----------------------------------------------------------------------------
+Table app_user {
+  id bigint [pk, increment]
+  external_ref varchar(64)
+  account_email varchar(254) [unique, not null]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+  Note: 'Phase 2 anchor stub (owned by Administration module)'
+}
+
+Table organisation {
+  id bigint [pk, increment]
+  legal_name varchar(200) [not null]
+  display_name varchar(150) [not null]
+  is_verified boolean [not null, default: false]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  deleted_at timestamptz
+  Note: 'Phase 2 anchor stub (owned by Organisation module)'
+}
+
+// ----------------------------------------------------------------------------
+// Master Data & Lookup Tables (referenced by Profile)
+// ----------------------------------------------------------------------------
+Table language {
+  id bigint [pk, increment]
+  code varchar(10) [unique, not null]
+  native_name varchar(100) [not null]
+  is_ui_supported boolean [not null, default: false]
+  is_active boolean [not null, default: true]
+}
+
+Table country {
+  id bigint [pk, increment]
+  iso_alpha2 char(2) [unique, not null]
+  phone_dial_code varchar(8) [not null]
+  currency_code char(3) [not null]
+  name_label_key varchar(150) [not null]
+}
+
+Table state {
+  id bigint [pk, increment]
+  country_id bigint [not null, ref: > country.id]
+  code varchar(20) [not null]
+  name_label_key varchar(150) [not null]
+}
+
+Table city {
+  id bigint [pk, increment]
+  state_id bigint [not null, ref: > state.id]
+  name_text varchar(120) [not null]
+  latitude numeric(9,6)
+  longitude numeric(9,6)
+}
+
+Table skill {
+  id bigint [pk, increment]
+  code varchar(60) [unique, not null]
+  name_label_key varchar(150) [not null]
+  category_name varchar(80)
+}
+
+Table qualification {
+  id bigint [pk, increment]
+  code varchar(60) [unique, not null]
+  name_label_key varchar(150) [not null]
+  education_rank smallint [not null]
+}
+
+Table industry {
+  id bigint [pk, increment]
+  code varchar(60) [unique, not null]
+  name_label_key varchar(150) [not null]
+}
+
+Table job_role {
+  id bigint [pk, increment]
+  code varchar(60) [unique, not null]
+  name_label_key varchar(150) [not null]
+}
+
+Table employment_type {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+}
+
+Table work_type {
+  id bigint [pk, increment]
+  code varchar(40) [unique, not null]
+  name_label_key varchar(150) [not null]
+}
+
+Table lookup_gender {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+}
+
+Table lookup_proficiency_level {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  rank_value smallint [not null]
+}
+
+Table lookup_notice_period {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+  days_approx smallint
+}
+
+Table lookup_contact_channel {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+}
+
+Table lookup_project_type {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+}
+
+Table lookup_assessment_status {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+}
+
+Table lookup_enrolment_status {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+}
+
+Table lookup_shortlist_action {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+}
+
+Table lookup_activity_event_type {
+  id bigint [pk, increment]
+  code varchar(50) [unique, not null]
+  name_label_key varchar(150) [not null]
+}
+
+Table lookup_referral_status {
+  id bigint [pk, increment]
+  code varchar(30) [unique, not null]
+  name_label_key varchar(150) [not null]
+}
+
+// ----------------------------------------------------------------------------
+// Profile Module Core Tables
+// ----------------------------------------------------------------------------
+Table candidate_profile {
+  id bigint [pk, increment]
+  app_user_id bigint [unique, not null, ref: - app_user.id]
+  public_slug varchar(80) [unique, not null]
+  first_name varchar(150) [not null]
+  last_name varchar(150)
+  headline varchar(240)
+  summary_text text
+  content_language_id bigint [ref: > language.id]
+  date_of_birth date
+  gender_id bigint [ref: > lookup_gender.id]
+  primary_city_id bigint [ref: > city.id]
+  total_experience_months smallint [not null, default: 0]
+  notice_period_id bigint [ref: > lookup_notice_period.id]
+  current_annual_salary numeric(14,2)
+  current_currency_code char(3)
+  expected_min_salary numeric(14,2)
+  expected_max_salary numeric(14,2)
+  expected_currency_code char(3)
+  is_open_to_work boolean [not null, default: true]
+  is_discoverable boolean [not null, default: true]
+  source_legacy_ref varchar(100) [unique]
+  created_at timestamptz [not null]
+  created_by bigint [not null, ref: > app_user.id]
+  updated_at timestamptz [not null]
+  updated_by bigint [not null, ref: > app_user.id]
+  deleted_at timestamptz
+  Note: 'Aggregate root (soft-deleted via deleted_at)'
+}
+
+Table candidate_contact {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  contact_channel_id bigint [not null, ref: > lookup_contact_channel.id]
+  country_id bigint [ref: > country.id]
+  contact_value varchar(254) [not null]
+  is_primary boolean [not null, default: false]
+  is_verified boolean [not null, default: false]
+  verified_at timestamptz
+  deleted_at timestamptz
+}
+
+Table candidate_address {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  country_id bigint [not null, ref: > country.id]
+  state_id bigint [ref: > state.id]
+  city_id bigint [ref: > city.id]
+  address_line_1 varchar(200)
+  address_line_2 varchar(200)
+  postal_code varchar(20)
+  latitude numeric(9,6)
+  longitude numeric(9,6)
+  coord_source varchar(50)
+  is_current boolean [not null, default: true]
+  deleted_at timestamptz
+}
+
+Table candidate_education {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  qualification_id bigint [not null, ref: > qualification.id]
+  institution_name varchar(200) [not null]
+  field_of_study varchar(150)
+  start_date date
+  end_date date
+  is_ongoing boolean [not null, default: false]
+  grade_value numeric(6,2)
+  grade_scale varchar(20)
+  deleted_at timestamptz
+}
+
+Table candidate_work_experience {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  organisation_id bigint [ref: > organisation.id]
+  company_name_text varchar(200) [not null]
+  job_role_id bigint [ref: > job_role.id]
+  title_text varchar(150) [not null]
+  employment_type_id bigint [ref: > employment_type.id]
+  work_type_id bigint [ref: > work_type.id]
+  industry_id bigint [ref: > industry.id]
+  city_id bigint [ref: > city.id]
+  start_date date [not null]
+  end_date date
+  is_current boolean [not null, default: false]
+  description_text text
+  deleted_at timestamptz
+}
+
+Table candidate_skill {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  skill_id bigint [not null, ref: > skill.id]
+  proficiency_level_id bigint [not null, ref: > lookup_proficiency_level.id]
+  years_experience numeric(4,1)
+  last_used_year smallint
+  is_primary boolean [not null, default: false]
+}
+
+Table candidate_language {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  language_id bigint [not null, ref: > language.id]
+  reading_proficiency_id bigint [ref: > lookup_proficiency_level.id]
+  writing_proficiency_id bigint [ref: > lookup_proficiency_level.id]
+  speaking_proficiency_id bigint [ref: > lookup_proficiency_level.id]
+}
+
+Table resume_template {
+  id bigint [pk, increment]
+  code varchar(60) [not null]
+  name_label_key varchar(150) [not null]
+  template_version int [not null, default: 1]
+  storage_uri varchar(500) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table candidate_resume_version {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  resume_template_id bigint [ref: > resume_template.id]
+  version_number int [not null]
+  title_text varchar(150) [not null]
+  storage_uri varchar(500) [not null]
+  mime_type varchar(100) [not null]
+  file_size_bytes bigint [not null]
+  sha256_checksum char(64) [not null]
+  is_primary boolean [not null, default: false]
+  deleted_at timestamptz
+}
+
+Table candidate_project {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  project_type_id bigint [not null, ref: > lookup_project_type.id]
+  title_text varchar(200) [not null]
+  role_name varchar(120) [not null]
+  start_date date
+  end_date date
+  outcome_summary varchar(1000)
+  project_url varchar(500)
+  deleted_at timestamptz
+}
+
+Table assessment {
+  id bigint [pk, increment]
+  code varchar(60) [unique, not null]
+  title_text varchar(200) [not null]
+  skill_id bigint [ref: > skill.id]
+  max_score numeric(6,2) [not null]
+  passing_score numeric(6,2) [not null]
+  duration_minutes smallint [not null]
+}
+
+Table candidate_assessment_attempt {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  assessment_id bigint [not null, ref: > assessment.id]
+  assessment_status_id bigint [not null, ref: > lookup_assessment_status.id]
+  started_at timestamptz [not null]
+  submitted_at timestamptz
+  raw_score numeric(6,2)
+  percentage_score numeric(5,2)
+  percentile_rank numeric(5,2)
+}
+
+Table course {
+  id bigint [pk, increment]
+  code varchar(60) [unique, not null]
+  title_text varchar(200) [not null]
+  provider_name varchar(150) [not null]
+  skill_id bigint [ref: > skill.id]
+  duration_hours numeric(6,2)
+}
+
+Table candidate_course_enrolment {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  course_id bigint [not null, ref: > course.id]
+  enrolment_status_id bigint [not null, ref: > lookup_enrolment_status.id]
+  enrolled_at timestamptz [not null]
+  completed_at timestamptz
+  progress_percentage numeric(5,2) [not null, default: 0]
+  certificate_ref varchar(150)
+}
+
+Table candidate_profile_completion {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [unique, not null, ref: - candidate_profile.id]
+  total_score_pct numeric(5,2) [not null, default: 0]
+  basic_info_pct numeric(5,2) [not null, default: 0]
+  education_pct numeric(5,2) [not null, default: 0]
+  experience_pct numeric(5,2) [not null, default: 0]
+  skills_pct numeric(5,2) [not null, default: 0]
+  resume_pct numeric(5,2) [not null, default: 0]
+  calculated_at timestamptz [not null]
+}
+
+Table candidate_shortlist_history {
+  id bigint [pk, increment]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  actor_user_id bigint [not null, ref: > app_user.id]
+  organisation_id bigint [ref: > organisation.id]
+  shortlist_action_id bigint [not null, ref: > lookup_shortlist_action.id]
+  job_requirement_ref bigint
+  note_text varchar(500)
+  occurred_at timestamptz [not null]
+  Note: 'Append-only (UPDATE/DELETE blocked by trigger)'
+}
+
+Table candidate_referral {
+  id bigint [pk, increment]
+  referrer_candidate_id bigint [not null, ref: > candidate_profile.id]
+  referred_email varchar(254) [not null]
+  referred_candidate_id bigint [ref: > candidate_profile.id]
+  referral_code varchar(40) [unique, not null]
+  referral_status_id bigint [not null, ref: > lookup_referral_status.id]
+  expires_at timestamptz [not null]
+  converted_at timestamptz
+}
+
+// ----------------------------------------------------------------------------
+// Partitioned Append-Only High-Volume Tables
+// ----------------------------------------------------------------------------
+Table candidate_profile_view_history {
+  id bigint [pk, increment]
+  viewed_at timestamptz [pk, not null]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  viewer_user_id bigint [not null, ref: > app_user.id]
+  viewer_organisation_id bigint [ref: > organisation.id]
+  source_channel varchar(40)
+  Note: 'RANGE partitioned monthly by viewed_at + DEFAULT partition. Append-only.'
+}
+
+Table candidate_activity_log {
+  id bigint [pk, increment]
+  occurred_at timestamptz [pk, not null]
+  candidate_profile_id bigint [not null, ref: > candidate_profile.id]
+  activity_event_type_id bigint [not null, ref: > lookup_activity_event_type.id]
+  ip_address inet
+  device_ref varchar(120)
+  event_metadata jsonb
+  Note: 'RANGE partitioned monthly by occurred_at + DEFAULT partition. Append-only.'
+}
+
+TableGroup Profile_Core {
+  candidate_profile
+  candidate_contact
+  candidate_address
+  candidate_education
+  candidate_work_experience
+  candidate_skill
+  candidate_language
+  candidate_profile_completion
+}
+
+TableGroup Profile_Assets_And_Growth {
+  resume_template
+  candidate_resume_version
+  candidate_project
+  assessment
+  candidate_assessment_attempt
+  course
+  candidate_course_enrolment
+  candidate_referral
+}
+
+TableGroup Profile_History_And_Partitions {
+  candidate_shortlist_history
+  candidate_profile_view_history
+  candidate_activity_log
+}
