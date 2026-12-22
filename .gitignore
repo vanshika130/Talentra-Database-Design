@@ -1,0 +1,16 @@
+# Environment secrets
+.env
+*.env.local
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Local dumps & logs
+*.dump
+*.sql.gz
+*.log
+pgdata/
